@@ -49,3 +49,7 @@ Hire-Helper/
 │
 └── README.md
 ```
+
+## Note
+
+This project is still being developed. More features and functionality will be added as development progresses.
