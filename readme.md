@@ -53,3 +53,4 @@ Hire-Helper/
 ## Note
 
 This project is still being developed. More features and functionality will be added as development progresses.
+The project is currently being developed in develop branch of the repo
