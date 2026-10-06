@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
-const react = require("@vitejs/plugin-react");
+import react from "@vitejs/plugin-react";
 
-module.exports = defineConfig({
+export default defineConfig({
   plugins: [react()],
 });
