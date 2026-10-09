@@ -1,0 +1,46 @@
+.badge { 
+    display: inline-block; 
+    font-family: 'IBM Plex Mono', monospace; 
+    font-size: 10px; 
+    text-transform: uppercase; 
+    letter-spacing: .05em; 
+    padding: 4px 10px; 
+    border-radius: 20px; 
+} 
+
+/* Request.status */ 
+.badge-pending {
+     background: var(--marigold-soft);
+     color: #8A5A0A; 
+} 
+
+.badge-accepted { 
+    background: var(--teal-soft);
+    color: var(--teal- dark); 
+}
+
+.badge-rejected {
+     background: var(--coral-soft); 
+     color: #A8351E; 
+} 
+
+/* Task.status */ 
+.badge-open { 
+    background: var(--teal-soft); 
+    color: var(--teal-dark); 
+} 
+
+.badge-progress {
+     background: var(--marigold-soft); 
+     color: #8A5A0A; 
+} 
+
+.badge-completed {
+     background: var(--teal); 
+     color: #fff; 
+} 
+
+.badge-closed {
+     background: #E0DACB; 
+     color: var(--ink-soft);
+ } 

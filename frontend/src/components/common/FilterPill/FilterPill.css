@@ -1,0 +1,24 @@
+.filter-pill 
+{ 
+    display: inline-block; 
+    border: 1px solid var(--line); 
+    background: #fff; 
+    border-radius: 20px; 
+    padding: 7px 14px; 
+    font-size: 12px; 
+    margin-right: 8px; 
+    color: var(--ink-soft); 
+    cursor: pointer; 
+    transition: all .12s ease; 
+} 
+
+.filter-pill:hover {
+     border-color: var(--teal); 
+     color: var(--teal-dark);
+ }
+
+.filter-pill.active {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+ }

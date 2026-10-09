@@ -1,0 +1,43 @@
+.side-item { 
+    padding: 11px 14px; 
+    border-radius: 8px; 
+    font-size: 14px; 
+    margin-bottom: 4px; 
+    color: #B9D4CF; 
+    cursor: pointer; 
+    display: flex; 
+    align-items: center; 
+    gap: 10px; 
+    transition: background .12s ease, color .12s ease; 
+} 
+
+.side-item:hover { 
+    background: rgba(255,255,255,0.08); 
+    color: #fff; 
+} 
+
+.side-item.active { 
+    background: rgba(255,255,255,0.14); 
+    color: #fff; 
+    font-weight: 600; 
+}
+
+.side-logout { 
+    margin-top: 30px; 
+    padding: 11px 14px; 
+    border-radius: 8px; 
+    background: var(--coral); 
+    color: #fff; 
+    font-size: 14px; 
+    text-align: center; 
+    cursor: pointer; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 8px; 
+    transition: background .12s ease; 
+} 
+
+.side-logout:hover {
+     background: #C94A31; 
+}
