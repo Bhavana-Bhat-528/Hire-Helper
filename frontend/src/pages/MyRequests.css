@@ -1,0 +1,243 @@
+.my-requests-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.requests-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--surface);
+  padding: 16px 20px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.filter-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-input-wrap {
+  position: relative;
+  min-width: 260px;
+}
+
+.search-input-wrap input {
+  padding: 8px 14px 8px 36px;
+  font-size: 13px;
+  border-radius: 20px;
+}
+
+.search-input-wrap .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+}
+
+/* Requests List */
+.requests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.request-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  border: 1px solid var(--line);
+}
+
+.request-card:hover {
+  box-shadow: 0 6px 24px rgba(30, 27, 22, 0.08);
+}
+
+.request-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.request-title-area h3 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.request-meta-tags {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  flex-wrap: wrap;
+}
+
+.request-category-tag {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 14px;
+}
+
+.request-date-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+}
+
+.request-body-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 0;
+}
+
+/* Key Details Bar */
+.request-details-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 14px 18px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.detail-item strong {
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+/* Assigned Provider Card snippet */
+.assigned-provider-box {
+  background: rgba(14, 92, 86, 0.05);
+  border: 1.5px solid var(--teal-soft);
+  border-radius: 10px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.provider-info-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.provider-label-badge {
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
+  color: var(--teal);
+  font-weight: 600;
+}
+
+/* Applicants / Provider Offers Accordion */
+.offers-section {
+  border-top: 1px dashed var(--line);
+  padding-top: 16px;
+}
+
+.offers-toggle-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offers-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.offer-card {
+  background: #FAF8F4;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.offer-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.offer-applicant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.offer-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.offer-price {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+
+.offer-message {
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0;
+  background: #fff;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border-left: 3px solid var(--marigold);
+}
+
+.offer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Card Bottom Action Bar */
+.request-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
