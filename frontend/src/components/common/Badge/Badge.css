@@ -16,7 +16,7 @@
 
 .badge-accepted { 
     background: var(--teal-soft);
-    color: var(--teal- dark); 
+    color: var(--teal-dark); 
 }
 
 .badge-rejected {

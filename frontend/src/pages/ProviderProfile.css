@@ -1,0 +1,145 @@
+.provider-profile-container {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.back-nav-btn {
+  background: none;
+  border: none;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  width: fit-content;
+}
+
+.back-nav-btn:hover {
+  text-decoration: underline;
+}
+
+.provider-profile-hero {
+  padding: 36px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.profile-main-info {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.profile-heading-area h2 {
+  font-size: 28px;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal);
+  background: var(--teal-soft);
+  padding: 4px 12px;
+  border-radius: 16px;
+}
+
+.profile-member-date {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.profile-section-card {
+  padding: 28px 32px;
+}
+
+.profile-section-card h3 {
+  font-size: 18px;
+  margin: 0 0 16px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+
+.provider-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.info-tile {
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.info-tile-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.info-tile-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stats-counter-strip {
+  display: flex;
+  gap: 32px;
+  margin-top: 8px;
+}
+
+.stat-counter-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-counter-val {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--teal-dark);
+}
+
+.stat-counter-lbl {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* Request Modal */
+.task-summary-preview {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-summary-preview strong {
+  font-size: 14px;
+  color: var(--ink);
+}

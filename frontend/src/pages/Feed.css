@@ -1,0 +1,261 @@
+.feed-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Hero Section */
+.feed-hero {
+  background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal) 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 36px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 10px 28px rgba(14, 92, 86, 0.22);
+}
+
+.feed-hero-content {
+  max-width: 620px;
+}
+
+.feed-hero-tag {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: 'IBM Plex Mono', monospace;
+  margin-bottom: 12px;
+}
+
+.feed-hero h2 {
+  font-size: 32px;
+  margin: 0 0 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.feed-hero p {
+  font-size: 15px;
+  margin: 0 0 24px;
+  color: #DDEBE9;
+  line-height: 1.5;
+}
+
+.feed-hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Stats Row */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-icon.teal {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.stat-icon.marigold {
+  background: var(--marigold-soft);
+  color: #8A5A0A;
+}
+
+.stat-icon.coral {
+  background: var(--coral-soft);
+  color: #A8351E;
+}
+
+.stat-info .stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.stat-info .stat-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+
+/* Section Header */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-header h3 {
+  font-size: 20px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.section-header .section-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.section-header .section-link:hover {
+  text-decoration: underline;
+}
+
+/* Categories Grid */
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+}
+
+.category-chip {
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  border: 1.5px solid transparent;
+}
+
+.category-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(30, 27, 22, 0.08);
+  border-color: var(--teal);
+}
+
+.category-chip-icon {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+.category-chip-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Content Columns Layout */
+.feed-split-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 960px) {
+  .feed-split-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Active Requests Mini List */
+.mini-request-card {
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 4px solid var(--teal);
+  transition: transform 0.12s ease;
+}
+
+.mini-request-card:hover {
+  transform: translateX(3px);
+}
+
+.mini-req-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.mini-req-meta {
+  font-size: 12px;
+  color: var(--ink-soft);
+  display: flex;
+  gap: 12px;
+}
+
+/* Provider Mini Cards */
+.mini-provider-card {
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: transform 0.12s ease;
+}
+
+.mini-provider-card:hover {
+  transform: translateY(-2px);
+}
+
+.mini-prov-info {
+  flex: 1;
+}
+
+.mini-prov-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mini-prov-role {
+  font-size: 12px;
+  color: var(--teal);
+  font-weight: 500;
+}
+
+.mini-prov-stats {
+  font-size: 11px;
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: 2px;
+}
+
+/* Empty State Box */
+.empty-state-box {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.empty-state-box p {
+  margin: 8px 0 16px;
+  font-size: 14px;
+}
