@@ -1,11 +1,6 @@
 # Hire Helper
 
-<<<<<<< HEAD
 Hire Helper is a MERN stack web application that aims to connect people who need services with service providers. (Individual workers who seek for work).
-=======
-Hire Helper is a MERN stack web application that aims to connect people who need services with service providers.
-
-> > > > > > > origin/main
 
 ## Project Status
 
