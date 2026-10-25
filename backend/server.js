@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 import connectDB from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+
 import taskRoutes from "./routes/taskRoutes.js";
 import providerRoutes from "./routes/providerRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -29,6 +31,7 @@ connectDB().then(() => {
 });
 
 // API Routes
+app.use("/api/auth", authRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/providers", providerRoutes);
