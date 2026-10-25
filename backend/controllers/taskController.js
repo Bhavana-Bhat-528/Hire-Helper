@@ -41,6 +41,27 @@ export const createTask = async (req, res) => {
       return res.status(400).json({ message: 'Deadline must be a valid future date and time.' });
     }
 
+    let finalImageUrl = (imageUrl || '').trim();
+
+    if (req.file) {
+      try {
+        const { isCloudinaryConfigured, uploadImageStream, saveLocallyFallback } = await import('../config/cloudinary.js');
+        if (isCloudinaryConfigured()) {
+          try {
+            const uploadRes = await uploadImageStream(req.file.buffer, 'hire-helper/tasks');
+            finalImageUrl = uploadRes.secure_url;
+          } catch (cloudErr) {
+            console.warn('Cloudinary upload failed for task image, using local fallback:', cloudErr.message);
+            finalImageUrl = await saveLocallyFallback(req.file.buffer, req.file.originalname, 'task');
+          }
+        } else {
+          finalImageUrl = await saveLocallyFallback(req.file.buffer, req.file.originalname, 'task');
+        }
+      } catch (uploadErr) {
+        console.error('Error handling task file upload:', uploadErr);
+      }
+    }
+
     // A newly created task is always 'Open' with unassigned status.
     // The provider must review and decide whether to accept or decline.
     const task = new Task({
@@ -50,7 +71,7 @@ export const createTask = async (req, res) => {
       budget: Number(budget),
       deadline: deadlineDate,
       location: (location || '').trim(),
-      imageUrl: (imageUrl || '').trim(),
+      imageUrl: finalImageUrl,
       status: 'Open',
       postedBy: req.user._id,
       assignedTo: null,

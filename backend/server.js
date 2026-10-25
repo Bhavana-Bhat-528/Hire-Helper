@@ -8,10 +8,18 @@ import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import { seedDatabaseIfEmpty } from "./utils/seedData.js";
 
+import uploadRoutes from "./routes/uploadRoutes.js";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Connect Database and Seed Initial Data if empty
 connectDB().then(() => {
@@ -21,6 +29,7 @@ connectDB().then(() => {
 });
 
 // API Routes
+app.use("/api/upload", uploadRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/providers", providerRoutes);
 app.use("/api/users", userRoutes);

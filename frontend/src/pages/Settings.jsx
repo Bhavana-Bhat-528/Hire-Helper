@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './Settings.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
@@ -6,9 +6,11 @@ import Input from '../components/common/Input/Input.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import Toggle from '../components/common/Toggle/Toggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import api from '../utils/api.js';
 
 export default function Settings({ showToast }) {
-  const { user, updateUserProfile } = useAuth();
+  const { user, updateUserProfile, refreshUser } = useAuth();
+  const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     name: user?.name || '',
@@ -24,6 +26,12 @@ export default function Settings({ showToast }) {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+
+  // Avatar upload state
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState(null);
+  const [uploadProvider, setUploadProvider] = useState(null);
+  const [showCustomUrl, setShowCustomUrl] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -44,6 +52,66 @@ export default function Settings({ showToast }) {
         .slice(0, 2)
     : 'U';
 
+  const handleAvatarFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Please select a valid image file (PNG, JPG, WEBP, GIF, SVG).');
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      setAvatarError('File is too large. Avatar images must be 8MB or smaller.');
+      return;
+    }
+
+    try {
+      setAvatarError(null);
+      setUploadingAvatar(true);
+
+      const data = new FormData();
+      data.append('image', file);
+      data.append('type', 'avatar');
+
+      // Upload directly via user avatar endpoint
+      const res = await api.upload('/users/me/avatar', data);
+
+      if (res && res.avatarUrl) {
+        setFormData((prev) => ({ ...prev, avatarUrl: res.avatarUrl }));
+        setUploadProvider(res.provider || 'cloudinary');
+        if (refreshUser) await refreshUser();
+        if (showToast) {
+          showToast(
+            res.provider === 'cloudinary'
+              ? 'Profile picture uploaded to Cloudinary!'
+              : 'Profile picture updated successfully!'
+          );
+        }
+      }
+    } catch (err) {
+      console.error('Avatar upload error:', err);
+      setAvatarError(err.message || 'Failed to upload profile picture.');
+    } finally {
+      setUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    try {
+      setSaving(true);
+      setFormData((prev) => ({ ...prev, avatarUrl: '' }));
+      await updateUserProfile({ avatarUrl: '' });
+      if (refreshUser) await refreshUser();
+      if (showToast) showToast('Profile picture removed.');
+    } catch (err) {
+      setAvatarError(err.message || 'Failed to remove avatar.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -60,6 +128,7 @@ export default function Settings({ showToast }) {
         phone: formData.phone.trim() || undefined,
         avatarUrl: formData.avatarUrl.trim(),
       });
+      if (refreshUser) await refreshUser();
       showToast('Profile information successfully saved to server!');
     } catch (err) {
       setError(err.message || 'Failed to update profile settings.');
@@ -74,7 +143,7 @@ export default function Settings({ showToast }) {
       <Card className="settings-card">
         <h3 className="settings-section-title">Personal Profile</h3>
         <p className="settings-section-desc">
-          Update your public requester details and direct contact numbers.
+          Update your public requester details, avatar photo, and direct contact numbers.
         </p>
 
         {error && (
@@ -83,18 +152,100 @@ export default function Settings({ showToast }) {
           </div>
         )}
 
+        {avatarError && (
+          <div style={{ background: 'var(--coral-soft)', color: '#A8351E', padding: '10px 14px', borderRadius: '8px', marginBottom: '18px', fontSize: '13px' }}>
+            {avatarError}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit}>
+          {/* Avatar Section with Direct Upload */}
           <div className="profile-avatar-row">
-            <Avatar initials={initials} src={formData.avatarUrl} size={64} />
-            <div className="avatar-input-group">
-              <Input
-                label="Profile Picture URL"
-                type="url"
-                placeholder="https://example.com/photo.jpg"
-                value={formData.avatarUrl}
-                onChange={(e) => setFormData({ ...formData, avatarUrl: e.target.value })}
-                helperText="Enter a direct link to an image or avatar"
-              />
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+              onChange={handleAvatarFileChange}
+              style={{ display: 'none' }}
+            />
+
+            <div
+              className={`settings-avatar-wrapper ${uploadingAvatar ? 'loading' : ''}`}
+              onClick={() => !uploadingAvatar && fileInputRef.current?.click()}
+              title="Click to change profile picture"
+            >
+              <Avatar initials={initials} src={formData.avatarUrl} size={72} />
+              <div className="avatar-hover-overlay">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </div>
+              {uploadingAvatar && (
+                <div className="avatar-loading-overlay">
+                  <div className="upload-spinner" />
+                </div>
+              )}
+            </div>
+
+            <div className="avatar-actions-column">
+              <div className="avatar-actions-header">
+                <span className="avatar-title-text">Profile Picture</span>
+                <span className="cloudinary-tag">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" />
+                  </svg>
+                  Cloudinary CDN
+                </span>
+              </div>
+
+              <div className="avatar-buttons-group">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={uploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {uploadingAvatar ? 'Uploading...' : 'Upload New Photo'}
+                </Button>
+
+                {formData.avatarUrl && (
+                  <Button
+                    type="button"
+                    variant="danger-outline"
+                    size="sm"
+                    disabled={uploadingAvatar || saving}
+                    onClick={handleRemoveAvatar}
+                  >
+                    Remove Photo
+                  </Button>
+                )}
+              </div>
+
+              <div className="avatar-subtext-row">
+                <span className="avatar-help-text">JPG, PNG, GIF or WEBP up to 8MB.</span>
+                <button
+                  type="button"
+                  className="avatar-url-toggle-btn"
+                  onClick={() => setShowCustomUrl(!showCustomUrl)}
+                >
+                  {showCustomUrl ? 'Hide URL link' : 'Use web URL instead'}
+                </button>
+              </div>
+
+              {showCustomUrl && (
+                <div style={{ marginTop: '10px' }}>
+                  <Input
+                    label="Direct Image URL"
+                    type="url"
+                    placeholder="https://example.com/photo.jpg"
+                    value={formData.avatarUrl}
+                    onChange={(e) => setFormData({ ...formData, avatarUrl: e.target.value })}
+                    helperText="Paste an external direct link to your avatar"
+                  />
+                </div>
+              )}
             </div>
           </div>
 

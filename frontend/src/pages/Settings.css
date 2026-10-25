@@ -24,15 +24,131 @@
 
 .profile-avatar-row {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  align-items: flex-start;
+  gap: 24px;
   margin-bottom: 24px;
-  padding-bottom: 20px;
+  padding-bottom: 24px;
   border-bottom: 1px solid var(--line);
 }
 
-.avatar-input-group {
+.settings-avatar-wrapper {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  border: 2px solid var(--teal-soft);
+  flex-shrink: 0;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-avatar-wrapper:hover {
+  transform: scale(1.04);
+  border-color: var(--teal);
+}
+
+.settings-avatar-wrapper.loading {
+  cursor: wait;
+}
+
+.avatar-hover-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(14, 92, 86, 0.7);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.settings-avatar-wrapper:hover .avatar-hover-overlay {
+  opacity: 1;
+}
+
+.avatar-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(30, 27, 22, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-actions-column {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avatar-actions-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar-title-text {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.cloudinary-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.avatar-buttons-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.avatar-subtext-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.avatar-help-text {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.avatar-url-toggle-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.avatar-url-toggle-btn:hover {
+  color: var(--teal-dark);
 }
 
 .toggle-setting-row {

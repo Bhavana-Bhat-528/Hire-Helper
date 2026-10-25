@@ -35,9 +35,13 @@ async function request(endpoint, options = {}) {
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
   
   const headers = {
-    'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
+
+  // Only set application/json if not sending FormData
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+  }
 
   const { user, token } = getStoredAuth();
   if (token) {
@@ -68,9 +72,15 @@ async function request(endpoint, options = {}) {
 
 export const api = {
   get: (endpoint) => request(endpoint, { method: 'GET' }),
-  post: (endpoint, body) => request(endpoint, { method: 'POST', body: JSON.stringify(body) }),
-  patch: (endpoint, body) => request(endpoint, { method: 'PATCH', body: JSON.stringify(body) }),
+  post: (endpoint, body) => request(endpoint, { method: 'POST', body: optionsBody(body) }),
+  patch: (endpoint, body) => request(endpoint, { method: 'PATCH', body: optionsBody(body) }),
   delete: (endpoint) => request(endpoint, { method: 'DELETE' }),
+  upload: (endpoint, formData) => request(endpoint, { method: 'POST', body: formData }),
 };
+
+function optionsBody(body) {
+  if (body instanceof FormData) return body;
+  return typeof body === 'object' ? JSON.stringify(body) : body;
+}
 
 export default api;

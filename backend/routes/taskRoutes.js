@@ -7,12 +7,13 @@ import {
   requestProviderForTask,
 } from '../controllers/taskController.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { uploadSingleImage } from '../middleware/upload.js';
 
 const router = express.Router();
 
 router.use(authMiddleware);
 
-router.post('/', createTask);
+router.post('/', uploadSingleImage, createTask);
 router.get('/my', getMyTasks);
 router.get('/:id', getTaskById);
 router.patch('/:id/status', updateTaskStatus);

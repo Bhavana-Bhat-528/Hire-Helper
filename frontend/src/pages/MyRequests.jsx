@@ -18,6 +18,7 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionInProgress, setActionInProgress] = useState(null);
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
 
   const loadTasks = useCallback(async () => {
     try {
@@ -145,6 +146,21 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
 
                 {/* Description */}
                 <p className="request-body-desc">{task.description}</p>
+
+                {/* Uploaded Task Photo */}
+                {task.imageUrl && (
+                  <div className="request-photo-banner">
+                    <img
+                      src={task.imageUrl}
+                      alt={task.title}
+                      className="request-photo-img"
+                      onClick={() => setSelectedPhoto(task.imageUrl)}
+                    />
+                    <div className="request-photo-overlay" onClick={() => setSelectedPhoto(task.imageUrl)}>
+                      <span>🔍 Click to expand photo</span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Key Details Bar */}
                 <div className="request-details-bar">
@@ -322,6 +338,22 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Photo Lightbox Modal */}
+      {selectedPhoto && (
+        <div className="photo-lightbox-backdrop" onClick={() => setSelectedPhoto(null)}>
+          <div className="photo-lightbox-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="lightbox-close-btn"
+              onClick={() => setSelectedPhoto(null)}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+            <img src={selectedPhoto} alt="Full Task View" className="lightbox-full-img" />
+          </div>
         </div>
       )}
     </div>

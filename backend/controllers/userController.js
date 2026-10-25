@@ -70,6 +70,51 @@ export const updateMe = async (req, res) => {
   }
 };
 
+export const uploadAvatar = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please select an image file to upload.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    let avatarUrl = '';
+    let provider = 'local';
+
+    const { isCloudinaryConfigured, uploadImageStream, saveLocallyFallback } = await import('../config/cloudinary.js');
+
+    if (isCloudinaryConfigured()) {
+      try {
+        const result = await uploadImageStream(req.file.buffer, 'hire-helper/avatars');
+        avatarUrl = result.secure_url;
+        provider = 'cloudinary';
+      } catch (err) {
+        console.warn('Cloudinary upload failed for avatar, using local fallback:', err.message);
+        avatarUrl = await saveLocallyFallback(req.file.buffer, req.file.originalname, 'avatar');
+      }
+    } else {
+      avatarUrl = await saveLocallyFallback(req.file.buffer, req.file.originalname, 'avatar');
+    }
+
+    user.avatarUrl = avatarUrl;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Avatar updated successfully',
+      avatarUrl,
+      provider,
+      user,
+    });
+  } catch (error) {
+    console.error('Error uploading avatar:', error);
+    res.status(500).json({ message: error.message || 'Server error while uploading avatar' });
+  }
+};
+
 export const listUsers = async (req, res) => {
   try {
     const users = await User.find().select('name email phone avatarUrl role isVerified');
