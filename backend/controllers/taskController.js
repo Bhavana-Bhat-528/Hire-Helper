@@ -90,6 +90,7 @@ export const createTask = async (req, res) => {
           coverMessage: 'Client direct request: Waiting for provider to review and respond',
           proposedPrice: Number(budget),
           status: 'pending',
+          requestType: 'direct_invitation',
         });
 
         await Notification.create({
@@ -170,6 +171,7 @@ export const requestProviderForTask = async (req, res) => {
         coverMessage: message || 'Client direct service request',
         proposedPrice: task.budget,
         status: 'pending',
+        requestType: 'direct_invitation',
       });
     }
 

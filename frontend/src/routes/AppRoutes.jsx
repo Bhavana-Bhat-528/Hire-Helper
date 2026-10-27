@@ -1,0 +1,216 @@
+import { Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
+
+// Layouts
+import UserLayout from '../components/layout/UserLayout.jsx';
+import WorkerLayout from '../components/worker/WorkerLayout.jsx';
+
+// Requester pages (existing — receive onNavigate prop)
+import Feed from '../pages/Feed.jsx';
+import MyRequests from '../pages/MyRequests.jsx';
+import SubmitRequest from '../pages/SubmitRequest.jsx';
+import ServiceProviders from '../pages/ServiceProviders.jsx';
+import ProviderProfile from '../pages/ProviderProfile.jsx';
+import Settings from '../pages/Settings.jsx';
+
+// Worker pages
+import WorkerDashboard from '../pages/worker/WorkerDashboard.jsx';
+import WorkerFeed      from '../pages/worker/WorkerFeed.jsx';
+import WorkerJobDetail from '../pages/worker/WorkerJobDetail.jsx';
+
+// Shared
+import ComingSoon from '../pages/ComingSoon.jsx';
+import NotFound from '../pages/NotFound.jsx';
+
+import { useState } from 'react';
+
+// ── Requester portal wrapper ────────────────────────────────────────────────
+//
+// The existing page components accept legacy `onNavigate`, `onViewProviderProfile`
+// etc. callback props. These wrappers bridge those callbacks to React Router APIs
+// so the pages work identically without any modifications to their internals.
+
+function RequesterPortal() {
+  const navigate = useNavigate();
+  const [preselectedCategory, setPreselectedCategory] = useState(null);
+  const [preselectedProvider, setPreselectedProvider] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4500);
+  };
+
+  // Maps the legacy tab names used in onNavigate calls to URL paths
+  const handleNavigate = (tab) => {
+    switch (tab) {
+      case 'feed':            navigate('/user/feed'); break;
+      case 'my-requests':     navigate('/user/requests'); break;
+      case 'submit-request':  navigate('/user/requests/new'); break;
+      case 'providers':       navigate('/user/providers'); break;
+      case 'settings':        navigate('/user/settings'); break;
+      // provider-profile is handled via URL param — navigate by ID
+      default: navigate('/user/feed');
+    }
+  };
+
+  const handleViewProviderProfile = (providerId) => {
+    navigate(`/user/providers/${providerId}`);
+  };
+
+  const handleSelectCategory = (cat) => {
+    setPreselectedCategory(cat);
+  };
+
+  const handleClearPreselection = () => {
+    setPreselectedCategory(null);
+    setPreselectedProvider(null);
+  };
+
+  // Compute currentTab from current path for UserLayout
+  const path = window.location.pathname;
+  const currentTab = (() => {
+    if (path.includes('/user/requests/new')) return 'submit-request';
+    if (path.includes('/user/requests'))     return 'my-requests';
+    if (path.includes('/user/providers/'))   return 'provider-profile';
+    if (path.includes('/user/providers'))    return 'providers';
+    if (path.includes('/user/settings'))     return 'settings';
+    return 'feed';
+  })();
+
+  return (
+    <UserLayout
+      currentTab={currentTab}
+      onNavigate={handleNavigate}
+      toast={toast}
+      onClearToast={() => setToast(null)}
+    >
+      <Routes>
+        <Route index element={<Navigate to="feed" replace />} />
+        <Route
+          path="feed"
+          element={
+            <Feed
+              onNavigate={handleNavigate}
+              onSelectCategory={handleSelectCategory}
+              onViewProviderProfile={handleViewProviderProfile}
+            />
+          }
+        />
+        <Route
+          path="requests"
+          element={
+            <MyRequests
+              onNavigate={handleNavigate}
+              showToast={showToast}
+              onViewProviderProfile={handleViewProviderProfile}
+            />
+          }
+        />
+        <Route
+          path="requests/new"
+          element={
+            <SubmitRequest
+              onNavigate={handleNavigate}
+              showToast={showToast}
+              preselectedProvider={preselectedProvider}
+              preselectedCategory={preselectedCategory}
+              onClearPreselection={handleClearPreselection}
+            />
+          }
+        />
+        <Route
+          path="providers"
+          element={
+            <ServiceProviders
+              onNavigate={handleNavigate}
+              onViewProviderProfile={handleViewProviderProfile}
+              initialCategory={preselectedCategory}
+            />
+          }
+        />
+        <Route
+          path="providers/:providerId"
+          element={<ProviderProfileWrapper showToast={showToast} onNavigate={handleNavigate} />}
+        />
+        <Route
+          path="settings"
+          element={<Settings showToast={showToast} />}
+        />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </UserLayout>
+  );
+}
+
+/**
+ * Bridges the URL param :providerId to the existing ProviderProfile
+ * component's `providerId` prop, enabling direct URL access and refresh.
+ */
+function ProviderProfileWrapper({ showToast, onNavigate }) {
+  const { providerId } = useParams();
+  return (
+    <ProviderProfile
+      providerId={providerId}
+      onNavigate={onNavigate}
+      showToast={showToast}
+    />
+  );
+}
+
+// ── App Routes ──────────────────────────────────────────────────────────────
+//
+// Routing strategy (CORRECTED):
+//
+//  /           → Redirects to /user/feed (requester portal), same as before
+//                the worker dashboard was added. No role-based logic at root.
+//
+//  /user/*     → Requester portal sub-pages (feed, requests, providers, settings)
+//                No ProtectedRoute gate — functions as it did originally.
+//
+//  /worker/*   → Worker portal (dashboard, jobs, requests, schedule, profile,
+//                settings). Independently accessible. No redirect loop.
+//
+// The landing page has not been built yet. When it is ready it will replace
+// the Navigate redirect at '/'. Until then, '/' goes to the requester feed.
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      {/*
+       * Root — sends to the requester portal feed.
+       *
+       * This preserves the original application behaviour at '/'.
+       * There is NO role-based redirect here. The RootRedirect component
+       * that was previously redirecting jobseeker-role users to
+       * /worker/dashboard has been removed — that was the cause of Issue 1.
+       */}
+      <Route path="/" element={<Navigate to="/user/feed" replace />} />
+
+      {/* Requester portal — all /user/* sub-pages */}
+      <Route path="/user/*" element={<RequesterPortal />} />
+      {/* Convenience redirect: /user → /user/feed */}
+      <Route path="/user" element={<Navigate to="/user/feed" replace />} />
+
+      {/* Worker portal — independently accessible at /worker/* */}
+      <Route element={<WorkerLayout />}>
+        <Route path="/worker" element={<Navigate to="/worker/dashboard" replace />} />
+        <Route path="/worker/dashboard"       element={<WorkerDashboard />} />
+        <Route path="/worker/jobs"            element={<WorkerFeed />} />
+        <Route path="/worker/jobs/:taskId"    element={<WorkerJobDetail />} />
+        <Route path="/worker/requests"        element={<ComingSoon pageName="Incoming Requests" />} />
+        <Route path="/worker/schedule"        element={<ComingSoon pageName="My Schedule" />} />
+        <Route path="/worker/profile"         element={<ComingSoon pageName="My Profile" />} />
+        <Route path="/worker/settings"        element={<ComingSoon pageName="Worker Settings" />} />
+      </Route>
+
+      {/* Auth pages — reserved for teammate (no implementation here) */}
+      <Route path="/login"           element={<ComingSoon pageName="Login" />} />
+      <Route path="/signup"          element={<ComingSoon pageName="Sign Up" />} />
+      <Route path="/forgot-password" element={<ComingSoon pageName="Forgot Password" />} />
+      <Route path="/reset-password"  element={<ComingSoon pageName="Reset Password" />} />
+
+      {/* 404 */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}

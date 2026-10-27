@@ -41,6 +41,15 @@ const requestSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Discriminator: distinguishes direct customer invitations from worker-initiated applications.
+    // 'direct_invitation' = requester sent request to a specific worker.
+    // 'worker_application' = worker applied to an open task.
+    // Older records without this field are treated as 'worker_application' (backward compatible).
+    requestType: {
+      type: String,
+      enum: ['direct_invitation', 'worker_application'],
+      default: 'worker_application',
+    },
   },
   {
     timestamps: true,

@@ -8,6 +8,7 @@ import taskRoutes from "./routes/taskRoutes.js";
 import providerRoutes from "./routes/providerRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import workerRoutes from "./routes/workerRoutes.js";
 import { seedDatabaseIfEmpty } from "./utils/seedData.js";
 
 import uploadRoutes from "./routes/uploadRoutes.js";
@@ -37,6 +38,7 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/providers", providerRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/worker", workerRoutes);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Hire-Helper API is active and healthy" });
