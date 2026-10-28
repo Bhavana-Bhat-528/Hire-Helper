@@ -152,6 +152,24 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.worker-signout-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: #B9D4CF;
+  cursor: pointer;
+  font: 500 13px 'Work Sans', sans-serif;
+  text-align: left;
+}
+
+.worker-signout-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
 .worker-user-badge {
   display: flex;
   align-items: center;
@@ -189,6 +207,11 @@
   background: #4ade80;
   flex-shrink: 0;
   box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
+}
+
+.worker-availability-dot.unavailable,
+.worker-status-pill.unavailable .worker-status-dot {
+  background: var(--coral);
 }
 
 /* ── Main Content Area ────────────────────────────────────────────────── */

@@ -79,21 +79,58 @@
   gap: 4px;
 }
 
-.provider-contact-box {
+.provider-badge-unverified {
+  color: var(--ink-soft);
+}
+
+.provider-professional-info {
   background: var(--bg);
   border-radius: 8px;
-  padding: 12px 14px;
+  padding: 14px;
   font-size: 13px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.contact-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.provider-professional-info > strong {
+  color: var(--teal-dark);
+  font-size: 14px;
+}
+
+.provider-professional-info > span {
   color: var(--ink-soft);
+}
+
+.provider-availability {
+  padding: 4px 9px;
+  border-radius: 20px;
+  color: #135c37 !important;
+  background: #e2f2e8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.provider-availability.is-unavailable {
+  color: #8e2d1d !important;
+  background: var(--coral-soft);
+}
+
+.provider-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.provider-skill-list span {
+  padding: 4px 8px;
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .provider-stats-strip {

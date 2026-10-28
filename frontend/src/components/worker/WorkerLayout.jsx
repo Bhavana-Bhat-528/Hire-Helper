@@ -38,7 +38,7 @@ const NAV_ITEMS = [
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
       </svg>
     ),
-    ready: false,
+    ready: true,
   },
   {
     label: 'My Schedule',
@@ -62,7 +62,7 @@ const NAV_ITEMS = [
         <circle cx="12" cy="7" r="4" />
       </svg>
     ),
-    ready: false,
+    ready: true,
   },
   {
     label: 'Settings',
@@ -87,7 +87,7 @@ const PAGE_TITLES = {
 };
 
 export default function WorkerLayout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -99,6 +99,7 @@ export default function WorkerLayout() {
   const initials = user?.name
     ? user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
     : 'W';
+  const isAvailable = user?.workerProfile?.isAvailable !== false;
 
   const pageTitle = (() => {
     if (PAGE_TITLES[location.pathname]) return PAGE_TITLES[location.pathname];
@@ -152,6 +153,10 @@ export default function WorkerLayout() {
   };
 
   const closeSidebar = () => setMobileOpen(false);
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className="worker-app-container">
@@ -215,8 +220,15 @@ export default function WorkerLayout() {
               <div className="worker-user-name">{user?.name || 'Worker'}</div>
               <div className="worker-user-role">Skilled Worker</div>
             </div>
-            <div className="worker-availability-dot" title="Available" aria-label="Status: Available" />
+            <div
+              className={`worker-availability-dot${isAvailable ? '' : ' unavailable'}`}
+              title={isAvailable ? 'Available' : 'Unavailable'}
+              aria-label={`Status: ${isAvailable ? 'Available' : 'Unavailable'}`}
+            />
           </div>
+          <button className="worker-signout-btn" type="button" onClick={handleLogout}>
+            Sign out
+          </button>
         </div>
       </aside>
 
@@ -237,9 +249,12 @@ export default function WorkerLayout() {
 
           <div className="worker-header-right">
             {/* Availability status pill */}
-            <div className="worker-status-pill" aria-label="Availability status: Available">
+            <div
+              className={`worker-status-pill${isAvailable ? '' : ' unavailable'}`}
+              aria-label={`Availability status: ${isAvailable ? 'Available' : 'Unavailable'}`}
+            >
               <div className="worker-status-dot" aria-hidden="true" />
-              Available
+              {isAvailable ? 'Available' : 'Unavailable'}
             </div>
 
             {/* Notification bell */}

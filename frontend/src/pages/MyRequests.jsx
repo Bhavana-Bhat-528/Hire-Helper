@@ -253,6 +253,11 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                               >
                                 {statusMessage}
                               </div>
+                              {app.responseMessage && (
+                                <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginTop: '3px' }}>
+                                  {app.responseMessage}
+                                </div>
+                              )}
                             </div>
                           </div>
 

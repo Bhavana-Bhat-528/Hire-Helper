@@ -25,6 +25,12 @@ const requestSchema = new mongoose.Schema(
       maxlength: 500,
       default: '',
     },
+    responseMessage: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: '',
+    },
     proposedPrice: {
       type: Number,
       min: [0, 'Proposed price cannot be negative'],

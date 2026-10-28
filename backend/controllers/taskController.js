@@ -160,9 +160,11 @@ export const requestProviderForTask = async (req, res) => {
       }
       // If previously rejected, allow re-requesting
       request.status = 'pending';
+      request.requestType = 'direct_invitation';
       request.coverMessage = message || 'Client direct service request';
       request.proposedPrice = task.budget;
       request.respondedAt = null;
+      request.responseMessage = '';
       await request.save();
     } else {
       request = await Request.create({

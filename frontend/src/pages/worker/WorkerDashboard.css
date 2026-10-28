@@ -271,6 +271,11 @@
   box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.3);
 }
 
+.wd-avail-badge.is-unavailable .wd-avail-dot {
+  background: #f87171;
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.3);
+}
+
 /* ── Stats Row ───────────────────────────────────────────────────────── */
 
 .wd-stats-row {

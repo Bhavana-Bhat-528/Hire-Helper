@@ -99,6 +99,7 @@ export default function ProviderProfile({
         .slice(0, 2)
     : 'SP';
 
+  const workerProfile = provider?.workerProfile || {};
   const selectedTask = openTasks.find(
     (t) => (t._id || t.id) === selectedTaskId
   );
@@ -135,12 +136,21 @@ export default function ProviderProfile({
           <Avatar initials={initials} src={provider.avatarUrl} size={84} />
           <div className="profile-heading-area">
             <h2>{provider.name}</h2>
+            <p className="provider-professional-title">{workerProfile.professionalTitle || 'Skilled Service Provider'}</p>
             <div className="profile-role-badge">
-              <svg className="icn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-              Verified Service Provider
+              {provider.isVerified && (
+                <svg className="icn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              )}
+              {provider.isVerified ? 'Identity Verified' : 'Service Provider'}
+            </div>
+            <span className={`provider-public-availability${workerProfile.isAvailable === false ? ' is-unavailable' : ''}`}>
+              {workerProfile.isAvailable === false ? 'Unavailable for new work' : 'Available for work'}
+            </span>
+            <div className="profile-public-location">
+              {[workerProfile.city, workerProfile.state].filter(Boolean).join(', ') || 'Location not provided'}
             </div>
             <div className="profile-member-date">
               Member since {new Date(provider.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
@@ -155,31 +165,49 @@ export default function ProviderProfile({
         </div>
       </Card>
 
-      {/* About & Contact Information */}
+      {/* Professional profile information */}
       <Card className="profile-section-card">
-        <h3>Contact & Overview</h3>
+        <h3>About & Professional Details</h3>
         <p style={{ fontSize: '14px', lineHeight: '1.6', color: 'var(--ink)', margin: '0 0 20px' }}>
-          {provider.name} is a verified service specialist on the Hire-Helper marketplace, available for direct client service requests and local task inquiries.
+          {workerProfile.bio || `${provider.name} is a service provider on the Hire-Helper marketplace.`}
         </p>
 
         <div className="provider-info-grid">
           <div className="info-tile">
-            <div className="info-tile-label">Direct Email</div>
-            <div className="info-tile-value">{provider.email}</div>
+            <div className="info-tile-label">Experience</div>
+            <div className="info-tile-value">{workerProfile.experienceYears || 0} years</div>
           </div>
-
           <div className="info-tile">
-            <div className="info-tile-label">Phone Contact</div>
-            <div className="info-tile-value">{provider.phone || 'Provided upon request'}</div>
+            <div className="info-tile-label">Service location</div>
+            <div className="info-tile-value">{[workerProfile.city, workerProfile.state].filter(Boolean).join(', ') || 'Not provided'}</div>
           </div>
-
           <div className="info-tile">
-            <div className="info-tile-label">Platform Verification</div>
-            <div className="info-tile-value" style={{ color: 'var(--teal)' }}>
-              {provider.isVerified ? 'Identity Verified' : 'Standard Provider'}
+            <div className="info-tile-label">Starting rate</div>
+            <div className="info-tile-value">
+              {workerProfile.startingRate === null || workerProfile.startingRate === undefined
+                ? 'Not provided'
+                : `₹${Number(workerProfile.startingRate).toLocaleString('en-IN')}${workerProfile.rateType === 'hourly' ? ' / hour' : workerProfile.rateType === 'per_service' ? ' / service' : ''}`}
             </div>
           </div>
+          {workerProfile.languages?.length > 0 && (
+            <div className="info-tile">
+              <div className="info-tile-label">Languages</div>
+              <div className="info-tile-value">{workerProfile.languages.join(', ')}</div>
+            </div>
+          )}
         </div>
+        {workerProfile.skills?.length > 0 && (
+          <div className="public-provider-group">
+            <h4>Skills</h4>
+            <div className="public-provider-chips">{workerProfile.skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
+          </div>
+        )}
+        {workerProfile.serviceAreas?.length > 0 && (
+          <div className="public-provider-group">
+            <h4>Service areas</h4>
+            <div className="public-provider-chips">{workerProfile.serviceAreas.map((area) => <span key={area}>{area}</span>)}</div>
+          </div>
+        )}
       </Card>
 
       {/* Performance & Activity Stats */}
@@ -190,8 +218,23 @@ export default function ProviderProfile({
             <span className="stat-counter-val">{provider.stats?.completedTasks || 0}</span>
             <span className="stat-counter-lbl">Completed Tasks on Hire-Helper</span>
           </div>
+          <div className="stat-counter-box">
+            <span className="stat-counter-val">{provider.stats?.activeTasks || 0}</span>
+            <span className="stat-counter-lbl">Active Jobs</span>
+          </div>
         </div>
       </Card>
+
+      {workerProfile.portfolio?.length > 0 && (
+        <Card className="profile-section-card">
+          <h3>Work Portfolio</h3>
+          <div className="public-provider-portfolio">
+            {workerProfile.portfolio.map((image) => (
+              <img key={image._id || image.url} src={image.url} alt={`${provider.name}'s previous work`} loading="lazy" />
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Request Service Modal */}
       {isModalOpen && (

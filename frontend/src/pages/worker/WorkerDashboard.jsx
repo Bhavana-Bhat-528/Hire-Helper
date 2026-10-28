@@ -256,6 +256,13 @@ function buildWeekDays(anchorDate) {
   return days;
 }
 
+function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function isSameDay(a, b) {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -380,7 +387,8 @@ export default function WorkerDashboard() {
       setLoading(true);
       setErrorStatus(null);
       setErrorMessage(null);
-      const result = await api.get('/worker/dashboard');
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      const result = await api.get(`/worker/dashboard?timezone=${encodeURIComponent(timezone)}`);
       if (mountedRef.current) {
         setData(result);
       }
@@ -418,7 +426,7 @@ export default function WorkerDashboard() {
   // Derive schedule for selected day from weeklySchedule map
   const getScheduleForDay = (day) => {
     if (!data?.weeklySchedule) return [];
-    const key = day.toISOString().split('T')[0];
+    const key = localDateKey(day);
     return data.weeklySchedule[key] || [];
   };
 
@@ -446,17 +454,6 @@ export default function WorkerDashboard() {
         </div>
         <h3>Authentication Required</h3>
         <p>{errorMessage}</p>
-        <p className="wd-error-note">
-          <strong>Note:</strong> The authentication system is currently being integrated by your team.
-          Once you log in with a valid worker account, this dashboard will load your real data.
-        </p>
-        {import.meta.env.DEV && (
-          <p className="wd-error-dev">
-            💡 <strong>Development tip:</strong> Enable preview mode by adding{' '}
-            <code>VITE_WORKER_PREVIEW=true</code> to <code>frontend/.env.local</code> and
-            restarting the dev server.
-          </p>
-        )}
       </div>
     );
   }
@@ -512,9 +509,8 @@ export default function WorkerDashboard() {
             <line x1="12" y1="8" x2="12" y2="12" />
             <line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
-          <strong>Development Preview</strong> — Showing sample data.
-          Set <code>VITE_WORKER_PREVIEW=true</code> in <code>frontend/.env.local</code> to enable.
-          This banner is never shown in production.
+          <strong>Development Preview Enabled</strong> — The page is showing static demo data only for UI testing.
+          Set <code>VITE_WORKER_PREVIEW=false</code> in <code>frontend/.env.local</code> and restart Vite to use the MongoDB-backed worker dashboard.
         </div>
       )}
 
@@ -531,9 +527,9 @@ export default function WorkerDashboard() {
           <div className="wd-banner-avatar">
             <Avatar initials={initials} src={data?.worker?.avatarUrl || user?.avatarUrl} size={68} />
           </div>
-          <div className="wd-avail-badge">
+          <div className={`wd-avail-badge${data?.worker?.workerProfile?.isAvailable === false ? ' is-unavailable' : ''}`}>
             <span className="wd-avail-dot" aria-hidden="true" />
-            Available
+            {data?.worker?.workerProfile?.isAvailable === false ? 'Unavailable' : 'Available'}
           </div>
         </div>
       </section>

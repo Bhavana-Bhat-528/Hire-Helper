@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 /**
@@ -14,8 +14,9 @@ import { useAuth } from '../context/AuthContext.jsx';
  *   - If allowedRole is set and the user's role doesn't match, redirect to
  *     their role-appropriate home instead of the requested page.
  */
-export default function ProtectedRoute({ allowedRole, redirectTo = '/' }) {
+export default function ProtectedRoute({ allowedRole, redirectTo = '/login' }) {
   const { user, isLoading } = useAuth();
+  const location = useLocation();
 
   // Wait for session to resolve before making routing decisions
   if (isLoading) {
@@ -28,7 +29,7 @@ export default function ProtectedRoute({ allowedRole, redirectTo = '/' }) {
 
   // Not authenticated — send to redirect target
   if (!user) {
-    return <Navigate to={redirectTo} replace />;
+    return <Navigate to={redirectTo} replace state={{ from: location }} />;
   }
 
   // Authenticated but wrong role — send to own portal home

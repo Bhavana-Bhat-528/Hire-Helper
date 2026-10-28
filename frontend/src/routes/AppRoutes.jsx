@@ -16,6 +16,10 @@ import Settings from '../pages/Settings.jsx';
 import WorkerDashboard from '../pages/worker/WorkerDashboard.jsx';
 import WorkerFeed      from '../pages/worker/WorkerFeed.jsx';
 import WorkerJobDetail from '../pages/worker/WorkerJobDetail.jsx';
+import WorkerRequests from '../pages/worker/WorkerRequests.jsx';
+import WorkerProfile from '../pages/worker/WorkerProfile.jsx';
+import Login from '../pages/Login.jsx';
+import ProtectedRoute from './ProtectedRoute.jsx';
 
 // Shared
 import ComingSoon from '../pages/ComingSoon.jsx';
@@ -187,24 +191,27 @@ export default function AppRoutes() {
       <Route path="/" element={<Navigate to="/user/feed" replace />} />
 
       {/* Requester portal — all /user/* sub-pages */}
-      <Route path="/user/*" element={<RequesterPortal />} />
+      <Route element={<ProtectedRoute allowedRole="business" />}>
+        <Route path="/user/*" element={<RequesterPortal />} />
+      </Route>
       {/* Convenience redirect: /user → /user/feed */}
       <Route path="/user" element={<Navigate to="/user/feed" replace />} />
 
       {/* Worker portal — independently accessible at /worker/* */}
-      <Route element={<WorkerLayout />}>
-        <Route path="/worker" element={<Navigate to="/worker/dashboard" replace />} />
-        <Route path="/worker/dashboard"       element={<WorkerDashboard />} />
-        <Route path="/worker/jobs"            element={<WorkerFeed />} />
-        <Route path="/worker/jobs/:taskId"    element={<WorkerJobDetail />} />
-        <Route path="/worker/requests"        element={<ComingSoon pageName="Incoming Requests" />} />
-        <Route path="/worker/schedule"        element={<ComingSoon pageName="My Schedule" />} />
-        <Route path="/worker/profile"         element={<ComingSoon pageName="My Profile" />} />
-        <Route path="/worker/settings"        element={<ComingSoon pageName="Worker Settings" />} />
+      <Route element={<ProtectedRoute allowedRole="jobseeker" />}>
+        <Route element={<WorkerLayout />}>
+          <Route path="/worker" element={<Navigate to="/worker/dashboard" replace />} />
+          <Route path="/worker/dashboard"       element={<WorkerDashboard />} />
+          <Route path="/worker/jobs"            element={<WorkerFeed />} />
+          <Route path="/worker/jobs/:taskId"    element={<WorkerJobDetail />} />
+          <Route path="/worker/requests"        element={<WorkerRequests />} />
+          <Route path="/worker/schedule"        element={<ComingSoon pageName="My Schedule" />} />
+          <Route path="/worker/profile"         element={<WorkerProfile />} />
+          <Route path="/worker/settings"        element={<ComingSoon pageName="Worker Settings" />} />
+        </Route>
       </Route>
 
-      {/* Auth pages — reserved for teammate (no implementation here) */}
-      <Route path="/login"           element={<ComingSoon pageName="Login" />} />
+      <Route path="/login"           element={<Login />} />
       <Route path="/signup"          element={<ComingSoon pageName="Sign Up" />} />
       <Route path="/forgot-password" element={<ComingSoon pageName="Forgot Password" />} />
       <Route path="/reset-password"  element={<ComingSoon pageName="Reset Password" />} />

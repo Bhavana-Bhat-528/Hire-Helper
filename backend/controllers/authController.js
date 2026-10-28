@@ -120,7 +120,7 @@ export const signin = async (req,res) => {
 
         if(!user){
             return res.status(401).json({
-                meassage:"Inavalid email or password",
+                message:"Invalid email or password",
             });
         }
 
@@ -131,7 +131,7 @@ export const signin = async (req,res) => {
 
         if(!issPasswordCorrect){
             return res.status(401).json({
-                meassage:"Invalis email or password",
+                message:"Invalid email or password",
             });
         }
 

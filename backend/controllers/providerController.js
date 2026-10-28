@@ -1,82 +1,144 @@
 import User from '../models/User.js';
 import Task from '../models/Task.js';
 
+const CATEGORIES = ['Plumbing', 'Electrical', 'Cleaning', 'Tutoring', 'Delivery', 'Design', 'Other'];
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function providerFields({ includePortfolio = false } = {}) {
+  return {
+    name: 1,
+    avatarUrl: 1,
+    isVerified: 1,
+    createdAt: 1,
+    'workerProfile.professionalTitle': 1,
+    'workerProfile.bio': 1,
+    'workerProfile.skills': 1,
+    'workerProfile.experienceYears': 1,
+    'workerProfile.city': 1,
+    'workerProfile.state': 1,
+    'workerProfile.serviceAreas': 1,
+    'workerProfile.startingRate': 1,
+    'workerProfile.rateType': 1,
+    'workerProfile.languages': 1,
+    'workerProfile.isAvailable': 1,
+    ...(includePortfolio ? { 'workerProfile.portfolio': 1 } : {}),
+  };
+}
+
+async function providerStats(providerIds) {
+  const grouped = await Task.aggregate([
+    {
+      $match: {
+        assignedTo: { $in: providerIds },
+        status: { $in: ['Completed', 'In Progress'] },
+      },
+    },
+    {
+      $group: {
+        _id: '$assignedTo',
+        completedTasks: {
+          $sum: { $cond: [{ $eq: ['$status', 'Completed'] }, 1, 0] },
+        },
+        activeTasks: {
+          $sum: { $cond: [{ $eq: ['$status', 'In Progress'] }, 1, 0] },
+        },
+      },
+    },
+  ]);
+  return new Map(grouped.map((entry) => [String(entry._id), entry]));
+}
+
 export const getProviders = async (req, res) => {
   try {
-    const { search, category, location } = req.query;
     const filter = { role: 'jobseeker' };
-
-    if (search && search.trim()) {
-      filter.name = { $regex: search.trim(), $options: 'i' };
+    const clauses = [];
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const search = new RegExp(escapeRegex(req.query.search.trim().slice(0, 100)), 'i');
+      clauses.push({
+        $or: [
+          { name: search },
+          { 'workerProfile.professionalTitle': search },
+          { 'workerProfile.skills': search },
+          { 'workerProfile.city': search },
+          { 'workerProfile.state': search },
+          { 'workerProfile.serviceAreas': search },
+        ],
+      });
     }
 
-    if (location && location.trim()) {
-      filter.location = { $regex: location.trim(), $options: 'i' };
+    if (typeof req.query.location === 'string' && req.query.location.trim()) {
+      const location = new RegExp(escapeRegex(req.query.location.trim().slice(0, 100)), 'i');
+      clauses.push({
+        $or: [
+          { 'workerProfile.city': location },
+          { 'workerProfile.state': location },
+          { 'workerProfile.serviceAreas': location },
+        ],
+      });
     }
+
+    if (typeof req.query.category === 'string' && req.query.category.trim()) {
+      if (!CATEGORIES.includes(req.query.category.trim())) {
+        return res.status(400).json({ message: 'Select a supported service category.' });
+      }
+      clauses.push({ 'workerProfile.skills': req.query.category.trim() });
+    }
+
+    if (clauses.length) filter.$and = clauses;
 
     const providers = await User.find(filter)
-      .select('name email phone avatarUrl role isVerified createdAt')
+      .select(providerFields())
+      .sort({ createdAt: -1 })
       .lean();
+    const stats = await providerStats(providers.map((provider) => provider._id));
+    const providersWithStats = providers.map((provider) => ({
+      ...provider,
+      id: provider._id,
+      stats: {
+        completedTasks: stats.get(String(provider._id))?.completedTasks || 0,
+        activeTasks: stats.get(String(provider._id))?.activeTasks || 0,
+      },
+    }));
 
-    // Attach completed tasks count for each provider to display real stats
-    const providersWithStats = await Promise.all(
-      providers.map(async (provider) => {
-        const completedCount = await Task.countDocuments({
-          assignedTo: provider._id,
-          status: 'Completed',
-        });
-        const activeCount = await Task.countDocuments({
-          assignedTo: provider._id,
-          status: 'In Progress',
-        });
-
-        return {
-          ...provider,
-          id: provider._id,
-          stats: {
-            completedTasks: completedCount,
-            activeTasks: activeCount,
-          },
-        };
-      })
-    );
-
-    res.json({
+    return res.json({
       success: true,
       count: providersWithStats.length,
       providers: providersWithStats,
     });
   } catch (error) {
     console.error('Error fetching providers:', error);
-    res.status(500).json({ message: 'Server error while fetching providers' });
+    return res.status(500).json({ message: 'Server error while fetching providers.' });
   }
 };
 
 export const getProviderById = async (req, res) => {
   try {
     const provider = await User.findOne({ _id: req.params.id, role: 'jobseeker' })
-      .select('name email phone avatarUrl role isVerified createdAt')
+      .select(providerFields({ includePortfolio: true }))
       .lean();
 
     if (!provider) {
       return res.status(404).json({ message: 'Service provider not found.' });
     }
 
-    const completedCount = await Task.countDocuments({
-      assignedTo: provider._id,
-      status: 'Completed',
-    });
-
-    res.json({
+    const stats = await providerStats([provider._id]);
+    const providerStat = stats.get(String(provider._id));
+    return res.json({
       success: true,
       provider: {
         ...provider,
         id: provider._id,
-        stats: { completedTasks: completedCount },
+        stats: {
+          completedTasks: providerStat?.completedTasks || 0,
+          activeTasks: providerStat?.activeTasks || 0,
+        },
       },
     });
   } catch (error) {
     console.error('Error fetching provider profile:', error);
-    res.status(500).json({ message: 'Server error while fetching provider profile' });
+    return res.status(500).json({ message: 'Server error while fetching provider profile.' });
   }
 };

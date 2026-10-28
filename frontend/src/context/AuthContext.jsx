@@ -1,27 +1,43 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import api, { getStoredAuth, setStoredAuth } from '../utils/api.js';
+import api, { clearStoredAuth, getStoredAuth, setStoredAuth } from '../utils/api.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getStoredAuth().user);
+  const [user, setUser] = useState(null);
   const [stats, setStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchCurrentUser = useCallback(async () => {
+    const { token } = getStoredAuth();
+    if (!token) {
+      clearStoredAuth();
+      setUser(null);
+      setStats(null);
+      setError(null);
+      setIsLoading(false);
+      return null;
+    }
+
     try {
       setIsLoading(true);
       setError(null);
       const data = await api.get('/users/me');
-      if (data && data.user) {
-        setUser(data.user);
-        setStats(data.stats || null);
-        setStoredAuth(data.user);
+      if (!data?.user) {
+        setUser(null);
+        setStats(null);
+        return null;
       }
-    } catch (err) {
-      console.warn('Could not load current user session:', err.message);
-      setError(err.message);
+      setUser(data.user);
+      setStats(data.stats || null);
+      setStoredAuth(data.user);
+      return data.user;
+    } catch (requestError) {
+      setUser(null);
+      setStats(null);
+      setError(requestError.message);
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -31,14 +47,51 @@ export function AuthProvider({ children }) {
     fetchCurrentUser();
   }, [fetchCurrentUser]);
 
+  useEffect(() => {
+    const handleExpiredSession = () => {
+      setUser(null);
+      setStats(null);
+      setIsLoading(false);
+    };
+    window.addEventListener('hire-helper:auth-expired', handleExpiredSession);
+    return () => window.removeEventListener('hire-helper:auth-expired', handleExpiredSession);
+  }, []);
+
+  const login = async (credentials) => {
+    const data = await api.post('/auth/signin', credentials);
+    if (!data?.token || !data?.user) {
+      throw new Error('Sign in response did not include a valid session.');
+    }
+    setStoredAuth(data.user, data.token);
+    setUser(data.user);
+    setStats(null);
+    setError(null);
+    setIsLoading(false);
+    return data.user;
+  };
+
+  const logout = () => {
+    clearStoredAuth();
+    setUser(null);
+    setStats(null);
+    setError(null);
+    setIsLoading(false);
+  };
+
   const updateUserProfile = async (updates) => {
     const data = await api.patch('/users/me', updates);
-    if (data && data.user) {
+    if (data?.user) {
       setUser(data.user);
       setStoredAuth(data.user);
     }
     return data;
   };
+
+  const syncUser = useCallback((updatedUser) => {
+    if (!updatedUser) return;
+    setUser((currentUser) => ({ ...currentUser, ...updatedUser }));
+    setStoredAuth({ ...(getStoredAuth().user || {}), ...updatedUser });
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -49,6 +102,9 @@ export function AuthProvider({ children }) {
         error,
         refreshUser: fetchCurrentUser,
         updateUserProfile,
+        syncUser,
+        login,
+        logout,
       }}
     >
       {children}

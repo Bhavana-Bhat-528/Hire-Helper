@@ -100,6 +100,24 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.user-signout-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: #B9D4CF;
+  cursor: pointer;
+  font: 500 13px 'Work Sans', sans-serif;
+  text-align: left;
+}
+
+.user-signout-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
 .user-profile-badge {
   display: flex;
   align-items: center;

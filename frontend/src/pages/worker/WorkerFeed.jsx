@@ -450,8 +450,8 @@ export default function WorkerFeed() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
-          <strong>Development Preview</strong> — Showing sample job data. Set{' '}
-          <code>VITE_WORKER_PREVIEW=false</code> to connect to MongoDB.
+          <strong>Development Preview Enabled</strong> — The page is showing static demo jobs only for UI testing.
+          Set <code>VITE_WORKER_PREVIEW=false</code> in <code>frontend/.env.local</code> and restart Vite to connect to MongoDB.
         </div>
       )}
 
