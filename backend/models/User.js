@@ -7,6 +7,7 @@ const transform = (doc, ret) => {
   delete ret.passwordHash;
   delete ret.otp;
   delete ret.otpExpiry;
+  delete ret.otpAttempts;
   return ret;
 };
 
@@ -121,6 +122,11 @@ const userSchema = new mongoose.Schema(
     otpExpiry: {
       type: Date,
       default: null,
+    },
+    otpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
     },
     scheduleLockToken: {
       type: String,
