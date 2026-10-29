@@ -198,7 +198,7 @@ function ConfirmResponse({ request, action, message, setMessage, onCancel, onCon
         <p className="wr-confirm-task">{taskTitle}</p>
         <p>
           {accepting
-            ? `Are you sure you want to accept this service request from ${requesterName}? The job will be assigned to you.`
+            ? 'Are you sure you want to accept this job?'
             : `Are you sure you want to decline this service request from ${requesterName}?`}
         </p>
         {!accepting && (

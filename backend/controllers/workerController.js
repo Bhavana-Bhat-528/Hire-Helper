@@ -278,6 +278,9 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
 
   const hasStart = task.scheduledStart instanceof Date && !Number.isNaN(task.scheduledStart.getTime());
   const hasEnd = task.scheduledEnd instanceof Date && !Number.isNaN(task.scheduledEnd.getTime());
+  if (hasStart !== hasEnd) {
+    throw new RequestActionError(409, 'This invitation has an incomplete appointment interval.');
+  }
   if (hasStart && hasEnd) {
     if (task.scheduledEnd <= task.scheduledStart) {
       throw new RequestActionError(409, 'This invitation has an invalid appointment interval.');
@@ -390,7 +393,15 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
       task: task._id,
       request: request._id,
       type: 'REQUEST_ACCEPTED',
-      message: `${workerName} accepted your request for "${task.title}".`,
+      message: `${workerName} accepted your request for ${task.title}.`,
+      session,
+    });
+    await ensureActionNotification({
+      user: worker,
+      task: task._id,
+      request: request._id,
+      type: 'REQUEST_ACCEPTED',
+      message: `You accepted the request for ${task.title}.`,
       session,
     });
     await notifyClosedInvitations(otherInvitations, task, session);
@@ -659,7 +670,7 @@ export const respondToIncomingRequest = async (req, res) => {
         success: true,
         message: result.notificationWarning
           ? 'Request accepted and assigned, but one or more notifications could not be saved.'
-          : 'Request accepted successfully. The job has been assigned to you.',
+          : 'Job accepted successfully!',
         request: populatedRequest,
         ...(result.notificationWarning ? { warning: 'The job was assigned, but one or more notifications could not be saved.' } : {}),
       });

@@ -79,7 +79,7 @@ export default function ProviderProfile({
 
       if (res && res.success) {
         setIsModalOpen(false);
-        showToast(`Request sent to ${provider.name}! Waiting for provider to respond.`);
+        showToast(`Request sent successfully to ${provider.name}!`);
         onNavigate('my-requests');
       }
     } catch (err) {

@@ -87,6 +87,12 @@ const userSchema = new mongoose.Schema(
         message: 'Please provide a valid phone number',
       },
     },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
     avatarUrl: {
       type: String,
       default: '',

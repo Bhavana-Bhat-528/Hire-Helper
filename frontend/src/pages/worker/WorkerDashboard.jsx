@@ -5,212 +5,6 @@ import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 
-// ── Development Preview Mode ────────────────────────────────────────────────
-//
-// Enabled by setting VITE_WORKER_PREVIEW=true in frontend/.env.local
-//
-// HOW TO ENABLE:
-//   1. Create (or open) frontend/.env.local
-//   2. Add the line:  VITE_WORKER_PREVIEW=true
-//   3. Restart the Vite dev server (npm run dev)
-//
-// HOW TO DISABLE:
-//   Remove the line or set VITE_WORKER_PREVIEW=false and restart.
-//
-// IMPORTANT: Preview mode is only active in development (import.meta.env.DEV).
-// It is NEVER active in production builds. It does NOT bypass backend security.
-// No sample data is written to MongoDB. API calls are simply skipped and clearly
-// labelled sample data is shown for visual testing only.
-
-const PREVIEW_MODE =
-  import.meta.env.DEV &&
-  import.meta.env.VITE_WORKER_PREVIEW === 'true';
-
-// ── Preview sample data ─────────────────────────────────────────────────────
-// Used ONLY when PREVIEW_MODE is true. Never reaches the backend or MongoDB.
-
-function _isoToday(h = 9, m = 0) {
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toISOString();
-}
-function _isoDay(offsetDays, h = 10, m = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  d.setHours(h, m, 0, 0);
-  return d.toISOString();
-}
-function _dayKey(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().split('T')[0];
-}
-
-const PREVIEW_DATA = (() => {
-  const todayAppts = [
-    {
-      _id: 'prev-appt-1',
-      title: 'Kitchen Plumbing Repair',
-      category: 'Plumbing',
-      location: 'MG Road, Bengaluru',
-      status: 'In Progress',
-      scheduledStart: _isoToday(9, 0),
-      scheduledEnd:   _isoToday(11, 30),
-      postedBy: { name: 'Priya Sharma', avatarUrl: '' },
-    },
-    {
-      _id: 'prev-appt-2',
-      title: 'Ceiling Fan Installation',
-      category: 'Electrical',
-      location: 'Koramangala, Bengaluru',
-      status: 'Open',
-      scheduledStart: _isoToday(14, 0),
-      scheduledEnd:   _isoToday(15, 30),
-      postedBy: { name: 'Rahul Mehta', avatarUrl: '' },
-    },
-  ];
-
-  const weeklySchedule = {
-    [_dayKey(0)]: todayAppts,
-    [_dayKey(2)]: [
-      {
-        _id: 'prev-appt-3',
-        title: 'AC Servicing',
-        category: 'HVAC',
-        location: 'Whitefield, Bengaluru',
-        status: 'Open',
-        scheduledStart: _isoDay(2, 10, 0),
-        scheduledEnd:   _isoDay(2, 12, 0),
-        postedBy: { name: 'Anika Verma', avatarUrl: '' },
-      },
-    ],
-    [_dayKey(4)]: [
-      {
-        _id: 'prev-appt-4',
-        title: 'Bathroom Tile Repair',
-        category: 'Masonry',
-        location: 'Indiranagar, Bengaluru',
-        status: 'Open',
-        scheduledStart: _isoDay(4, 11, 0),
-        scheduledEnd:   _isoDay(4, 13, 0),
-        postedBy: { name: 'Sunita Patel', avatarUrl: '' },
-      },
-    ],
-  };
-
-  const pendingRequests = [
-    {
-      _id: 'prev-req-1',
-      status: 'pending',
-      requestType: 'direct_invitation',
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      task: {
-        title: 'Electrical Panel Upgrade',
-        category: 'Electrical',
-        budget: 4500,
-        location: 'HSR Layout, Bengaluru',
-        deadline: _isoDay(5),
-        description: 'Need to upgrade the main electrical panel from 60A to 100A. Must be completed before next week.',
-        postedBy: { name: 'Vikram Nair', avatarUrl: '' },
-      },
-    },
-    {
-      _id: 'prev-req-2',
-      status: 'pending',
-      requestType: 'direct_invitation',
-      createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      task: {
-        title: 'Water Heater Installation',
-        category: 'Plumbing',
-        budget: 2800,
-        location: 'Jayanagar, Bengaluru',
-        deadline: _isoDay(7),
-        description: 'Install a new 15-litre instant water heater in the bathroom. Old unit will be removed.',
-        postedBy: { name: 'Meena Krishnan', avatarUrl: '' },
-      },
-    },
-    {
-      _id: 'prev-req-3',
-      status: 'pending',
-      requestType: 'direct_invitation',
-      createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-      task: {
-        title: 'Carpentry: Wardrobe Fix',
-        category: 'Carpentry',
-        budget: 1200,
-        location: 'Marathahalli, Bengaluru',
-        deadline: _isoDay(3),
-        description: 'Wardrobe door hinges need replacement; one shelf bracket has come loose.',
-        postedBy: { name: 'Arjun Das', avatarUrl: '' },
-      },
-    },
-  ];
-
-  const recentActivities = [
-    {
-      _id: 'prev-act-1',
-      type: 'REQUEST_RECEIVED',
-      message: 'New service request from Vikram Nair for Electrical Panel Upgrade.',
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      isRead: false,
-    },
-    {
-      _id: 'prev-act-2',
-      type: 'TASK_COMPLETED',
-      message: 'You completed "Pipe Leak Fix" for Ritu Agarwal.',
-      createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-      isRead: true,
-    },
-    {
-      _id: 'prev-act-3',
-      type: 'REQUEST_RECEIVED',
-      message: 'New service request from Meena Krishnan for Water Heater Installation.',
-      createdAt: new Date(Date.now() - 1.2 * 24 * 60 * 60 * 1000).toISOString(),
-      isRead: false,
-    },
-    {
-      _id: 'prev-act-4',
-      type: 'REQUEST_ACCEPTED',
-      message: 'Your application for "AC Servicing" was accepted.',
-      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      isRead: true,
-    },
-    {
-      _id: 'prev-act-5',
-      type: 'TASK_COMPLETED',
-      message: 'You completed "Ceiling Fan Replacement" for Suresh Babu.',
-      createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-      isRead: true,
-    },
-  ];
-
-  const unscheduledJobs = [
-    { _id: 'prev-unsched-1', title: 'Bathroom Tile Grout Repair', category: 'Masonry', status: 'Open' },
-    { _id: 'prev-unsched-2', title: 'Inverter Battery Replacement', category: 'Electrical', status: 'In Progress' },
-  ];
-
-  return {
-    worker: {
-      name: 'Dev Tester (Preview)',
-      email: 'dev.tester@hirehelper.test',
-      avatarUrl: '',
-      role: 'jobseeker',
-    },
-    stats: {
-      pendingRequests: 3,
-      upcomingJobs: 2,
-      completedJobs: 12,
-      freeSlots: null,
-    },
-    todaySchedule: todayAppts,
-    weeklySchedule,
-    unscheduledJobs,
-    pendingRequests,
-    recentActivities,
-    availabilityConfigured: false,
-  };
-})();
-
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 function getGreeting() {
@@ -366,8 +160,8 @@ function QuickCard({ icon, colorClass, label, desc, onClick }) {
 export default function WorkerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [data, setData] = useState(PREVIEW_MODE ? PREVIEW_DATA : null);
-  const [loading, setLoading] = useState(!PREVIEW_MODE);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
   // errorStatus: null | 401 | 403 | 'other'
   const [errorStatus, setErrorStatus] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -380,9 +174,6 @@ export default function WorkerDashboard() {
   const weekDays = buildWeekDays(today);
 
   const loadDashboard = useCallback(async () => {
-    // Preview mode skips all API calls
-    if (PREVIEW_MODE) return;
-
     try {
       setLoading(true);
       setErrorStatus(null);
@@ -500,19 +291,6 @@ export default function WorkerDashboard() {
 
   return (
     <div className="wd-root">
-
-      {/* ── Development Preview Banner ── */}
-      {PREVIEW_MODE && (
-        <div className="wd-preview-banner" role="status" aria-label="Development preview mode active">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <strong>Development Preview Enabled</strong> — The page is showing static demo data only for UI testing.
-          Set <code>VITE_WORKER_PREVIEW=false</code> in <code>frontend/.env.local</code> and restart Vite to use the MongoDB-backed worker dashboard.
-        </div>
-      )}
 
       {/* ── Welcome Banner ── */}
       <section className="wd-banner" aria-label="Welcome banner">
