@@ -14,12 +14,16 @@ import Settings from '../pages/Settings.jsx';
 
 // Worker pages
 import WorkerDashboard from '../pages/worker/WorkerDashboard.jsx';
-import WorkerFeed      from '../pages/worker/WorkerFeed.jsx';
+import WorkerFeed from '../pages/worker/WorkerFeed.jsx';
 import WorkerJobDetail from '../pages/worker/WorkerJobDetail.jsx';
 import WorkerRequests from '../pages/worker/WorkerRequests.jsx';
 import WorkerProfile from '../pages/worker/WorkerProfile.jsx';
 import Login from '../pages/Login.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
+import Signup from '../pages/Signup.jsx';
+import VerifyEmail from '../pages/VerifyEmail.jsx';
+import ForgotPassword from '../pages/ForgotPassword.jsx';
+import ResetPassword from '../pages/ResetPassword.jsx';
 
 // Shared
 import ComingSoon from '../pages/ComingSoon.jsx';
@@ -47,11 +51,11 @@ function RequesterPortal() {
   // Maps the legacy tab names used in onNavigate calls to URL paths
   const handleNavigate = (tab) => {
     switch (tab) {
-      case 'feed':            navigate('/user/feed'); break;
-      case 'my-requests':     navigate('/user/requests'); break;
-      case 'submit-request':  navigate('/user/requests/new'); break;
-      case 'providers':       navigate('/user/providers'); break;
-      case 'settings':        navigate('/user/settings'); break;
+      case 'feed': navigate('/user/feed'); break;
+      case 'my-requests': navigate('/user/requests'); break;
+      case 'submit-request': navigate('/user/requests/new'); break;
+      case 'providers': navigate('/user/providers'); break;
+      case 'settings': navigate('/user/settings'); break;
       // provider-profile is handled via URL param — navigate by ID
       default: navigate('/user/feed');
     }
@@ -74,10 +78,10 @@ function RequesterPortal() {
   const path = window.location.pathname;
   const currentTab = (() => {
     if (path.includes('/user/requests/new')) return 'submit-request';
-    if (path.includes('/user/requests'))     return 'my-requests';
-    if (path.includes('/user/providers/'))   return 'provider-profile';
-    if (path.includes('/user/providers'))    return 'providers';
-    if (path.includes('/user/settings'))     return 'settings';
+    if (path.includes('/user/requests')) return 'my-requests';
+    if (path.includes('/user/providers/')) return 'provider-profile';
+    if (path.includes('/user/providers')) return 'providers';
+    if (path.includes('/user/settings')) return 'settings';
     return 'feed';
   })();
 
@@ -201,21 +205,22 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRole="jobseeker" />}>
         <Route element={<WorkerLayout />}>
           <Route path="/worker" element={<Navigate to="/worker/dashboard" replace />} />
-          <Route path="/worker/dashboard"       element={<WorkerDashboard />} />
-          <Route path="/worker/jobs"            element={<WorkerFeed />} />
-          <Route path="/worker/jobs/:taskId"    element={<WorkerJobDetail />} />
-          <Route path="/worker/requests"        element={<WorkerRequests />} />
-          <Route path="/worker/schedule"        element={<ComingSoon pageName="My Schedule" />} />
-          <Route path="/worker/profile"         element={<WorkerProfile />} />
-          <Route path="/worker/settings"        element={<ComingSoon pageName="Worker Settings" />} />
+          <Route path="/worker/dashboard" element={<WorkerDashboard />} />
+          <Route path="/worker/jobs" element={<WorkerFeed />} />
+          <Route path="/worker/jobs/:taskId" element={<WorkerJobDetail />} />
+          <Route path="/worker/requests" element={<WorkerRequests />} />
+          <Route path="/worker/schedule" element={<ComingSoon pageName="My Schedule" />} />
+          <Route path="/worker/profile" element={<WorkerProfile />} />
+          <Route path="/worker/settings" element={<ComingSoon pageName="Worker Settings" />} />
         </Route>
       </Route>
 
-      <Route path="/login"           element={<Login />} />
-      <Route path="/signup"          element={<ComingSoon pageName="Sign Up" />} />
-      <Route path="/forgot-password" element={<ComingSoon pageName="Forgot Password" />} />
-      <Route path="/reset-password"  element={<ComingSoon pageName="Reset Password" />} />
-
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
     </Routes>
