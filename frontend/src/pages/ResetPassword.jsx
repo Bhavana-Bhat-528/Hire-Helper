@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../utils/api.js';
-import AuthCard from '../components/auth/AuthCard.jsx';
+import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 export default function ResetPassword() {
 
@@ -92,7 +92,7 @@ export default function ResetPassword() {
 
             <label className="login-field">
                 <span>New password</span>
-                <input type="password"
+                <PasswordInput
                     autoComplete="new-password"
                     minLength={8}
                     required value={password}

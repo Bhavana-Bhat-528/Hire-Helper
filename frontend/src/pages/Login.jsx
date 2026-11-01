@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './Login.css';
 import '../components/auth/AuthExtras.css';
+import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 function homeForRole(role) {
   return role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
@@ -87,8 +88,7 @@ export default function Login() {
 
           <label className="login-field">
             <span>Password</span>
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               autoComplete="current-password"
               required

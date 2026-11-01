@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
-import AuthCard from '../components/auth/AuthCard.jsx';
+import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 const PHONE_RE = /^\+?[1-9]\d{7,14}$/;
 const homeForRole = (role) => (role === 'jobseeker' ? '/worker/dashboard' : '/user/feed');
@@ -114,8 +114,7 @@ export default function Signup() {
 
                 <label className="login-field">
                     <span>Password</span>
-                    <input
-                        type="password"
+                    <PasswordInput
                         autoComplete="new-password"
                         minLength={8}
                         required
