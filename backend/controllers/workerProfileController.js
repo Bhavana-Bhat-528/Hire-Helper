@@ -1,0 +1,345 @@
+import mongoose from 'mongoose';
+import User from '../models/User.js';
+import Task from '../models/Task.js';
+
+const ALLOWED_SKILLS = [
+  'Plumbing',
+  'Electrical',
+  'Cleaning',
+  'Tutoring',
+  'Delivery',
+  'Design',
+  'Other',
+];
+const PROFILE_FIELDS = new Set([
+  'professionalTitle',
+  'bio',
+  'skills',
+  'experienceYears',
+  'city',
+  'state',
+  'serviceAreas',
+  'startingRate',
+  'rateType',
+  'languages',
+  'isAvailable',
+]);
+const TOP_LEVEL_FIELDS = new Set(['name', 'phone', 'workerProfile']);
+
+class ProfileInputError extends Error {}
+
+function assertAllowedKeys(value, allowed, label) {
+  const unexpected = Object.keys(value).filter((key) => !allowed.has(key));
+  if (unexpected.length) {
+    throw new ProfileInputError(`Unsupported ${label} field: ${unexpected[0]}.`);
+  }
+}
+
+function cleanText(value, label, maxLength, { allowEmpty = true } = {}) {
+  if (typeof value !== 'string') {
+    throw new ProfileInputError(`${label} must be text.`);
+  }
+  const text = value.trim();
+  if ((!allowEmpty && !text) || text.length > maxLength) {
+    throw new ProfileInputError(`${label} must be ${allowEmpty ? 'at most' : 'between 1 and'} ${maxLength} characters.`);
+  }
+  return text;
+}
+
+function cleanList(value, label, maxItems, maxLength, allowedValues) {
+  if (!Array.isArray(value) || value.length > maxItems) {
+    throw new ProfileInputError(`${label} must be a list with no more than ${maxItems} entries.`);
+  }
+  const items = value.map((item) => cleanText(item, label, maxLength, { allowEmpty: false }));
+  const seen = new Set();
+  for (const item of items) {
+    const key = item.toLowerCase();
+    if (seen.has(key)) {
+      throw new ProfileInputError(`${label} cannot contain duplicates.`);
+    }
+    if (allowedValues && !allowedValues.includes(item)) {
+      throw new ProfileInputError(`${item} is not a supported skill.`);
+    }
+    seen.add(key);
+  }
+  return items;
+}
+
+function validatedProfileUpdate(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ProfileInputError('workerProfile must be an object.');
+  }
+  assertAllowedKeys(value, PROFILE_FIELDS, 'worker profile');
+
+  const update = {};
+  for (const [key, fieldValue] of Object.entries(value)) {
+    switch (key) {
+      case 'professionalTitle':
+        update[key] = cleanText(fieldValue, 'Professional title', 100);
+        break;
+      case 'bio':
+        update[key] = cleanText(fieldValue, 'About me', 1000);
+        break;
+      case 'skills':
+        update[key] = cleanList(fieldValue, 'Skills', 7, 40, ALLOWED_SKILLS);
+        break;
+      case 'experienceYears': {
+        const years = Number(fieldValue);
+        if (fieldValue === '' || !Number.isFinite(years) || years < 0 || years > 60) {
+          throw new ProfileInputError('Experience must be a number from 0 to 60.');
+        }
+        update[key] = years;
+        break;
+      }
+      case 'city':
+      case 'state':
+        update[key] = cleanText(fieldValue, key === 'city' ? 'City' : 'State', 80);
+        break;
+      case 'serviceAreas':
+        update[key] = cleanList(fieldValue, 'Service areas', 20, 80);
+        break;
+      case 'startingRate':
+        if (fieldValue === '' || fieldValue === null) {
+          update[key] = null;
+        } else {
+          const rate = Number(fieldValue);
+          if (!Number.isFinite(rate) || rate < 0 || rate > 1000000) {
+            throw new ProfileInputError('Starting rate must be between 0 and 1,000,000.');
+          }
+          update[key] = rate;
+        }
+        break;
+      case 'rateType':
+        if (!['', 'hourly', 'per_service'].includes(fieldValue)) {
+          throw new ProfileInputError('Rate type must be hourly or per service.');
+        }
+        update[key] = fieldValue;
+        break;
+      case 'languages':
+        update[key] = cleanList(fieldValue, 'Languages', 20, 40);
+        break;
+      case 'isAvailable':
+        if (typeof fieldValue !== 'boolean') {
+          throw new ProfileInputError('Availability must be true or false.');
+        }
+        update[key] = fieldValue;
+        break;
+      default:
+        throw new ProfileInputError(`Unsupported worker profile field: ${key}.`);
+    }
+  }
+  return update;
+}
+
+function getCompleteness(user) {
+  const profile = user.workerProfile || {};
+  const checks = [
+    Boolean(user.avatarUrl),
+    Boolean(profile.professionalTitle),
+    profile.skills?.length > 0,
+    Boolean(profile.bio),
+    Number.isFinite(profile.experienceYears),
+    Boolean(profile.city && profile.state),
+    Number.isFinite(profile.startingRate) && profile.startingRate >= 0,
+  ];
+  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+}
+
+async function getProfilePayload(user) {
+  const [completedJobs, activeJobs] = await Promise.all([
+    Task.countDocuments({ assignedTo: user._id, status: 'Completed' }),
+    Task.countDocuments({ assignedTo: user._id, status: 'In Progress' }),
+  ]);
+  return {
+    success: true,
+    user: user.toJSON(),
+    stats: { completedJobs, activeJobs },
+    completeness: getCompleteness(user),
+  };
+}
+
+async function requireWorker(req, res) {
+  const user = await User.findById(req.userId);
+  if (!user) {
+    res.status(401).json({ message: 'Authentication required. Worker account not found.' });
+    return null;
+  }
+  if (user.role !== 'jobseeker') {
+    res.status(403).json({ message: 'Only skilled workers can access this profile.' });
+    return null;
+  }
+  return user;
+}
+
+async function saveImage(file, folder, prefix) {
+  const { isCloudinaryConfigured, uploadImageStream, saveLocallyFallback } = await import('../config/cloudinary.js');
+  if (isCloudinaryConfigured()) {
+    try {
+      const result = await uploadImageStream(file.buffer, folder);
+      return { url: result.secure_url, provider: 'cloudinary' };
+    } catch (error) {
+      console.error(`Cloudinary upload failed for ${prefix}:`, error);
+    }
+  }
+  return {
+    url: await saveLocallyFallback(file.buffer, file.originalname, prefix),
+    provider: 'local',
+  };
+}
+
+export const getMyWorkerProfile = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    return res.json(await getProfilePayload(user));
+  } catch (error) {
+    console.error('Error fetching worker profile:', error);
+    return res.status(500).json({ message: 'Server error while fetching worker profile.' });
+  }
+};
+
+export const updateMyWorkerProfile = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ message: 'Profile changes must be sent as an object.' });
+    }
+
+    assertAllowedKeys(req.body, TOP_LEVEL_FIELDS, 'profile');
+    if ('name' in req.body) {
+      user.name = cleanText(req.body.name, 'Full name', 80, { allowEmpty: false });
+    }
+    if ('phone' in req.body) {
+      const phone = cleanText(req.body.phone, 'Phone number', 16);
+      if (phone && !/^\+?[1-9]\d{7,14}$/.test(phone)) {
+        throw new ProfileInputError('Please provide a valid phone number.');
+      }
+      user.phone = phone || undefined;
+    }
+    if ('workerProfile' in req.body) {
+      const changes = validatedProfileUpdate(req.body.workerProfile);
+      for (const [key, value] of Object.entries(changes)) {
+        user.set(`workerProfile.${key}`, value);
+      }
+    }
+
+    await user.save();
+    return res.json({
+      ...(await getProfilePayload(user)),
+      message: 'Profile updated successfully.',
+    });
+  } catch (error) {
+    if (error instanceof ProfileInputError) {
+      return res.status(400).json({ message: error.message });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error('Error updating worker profile:', error);
+    return res.status(500).json({ message: 'Server error while updating worker profile.' });
+  }
+};
+
+export const uploadWorkerAvatar = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    if (!req.file) {
+      return res.status(400).json({ message: 'Select a profile image to upload.' });
+    }
+    const image = await saveImage(req.file, 'hire-helper/worker-avatars', 'worker-avatar');
+    user.avatarUrl = image.url;
+    await user.save();
+    return res.json({
+      ...(await getProfilePayload(user)),
+      message: 'Profile picture updated successfully.',
+      imageProvider: image.provider,
+    });
+  } catch (error) {
+    console.error('Error uploading worker profile picture:', error);
+    return res.status(500).json({ message: 'Server error while uploading profile picture.' });
+  }
+};
+
+export const removeWorkerAvatar = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    user.avatarUrl = '';
+    await user.save();
+    return res.json({
+      ...(await getProfilePayload(user)),
+      message: 'Profile picture removed.',
+    });
+  } catch (error) {
+    console.error('Error removing worker profile picture:', error);
+    return res.status(500).json({ message: 'Server error while removing profile picture.' });
+  }
+};
+
+export const addWorkerPortfolioImage = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    if (!req.file) {
+      return res.status(400).json({ message: 'Select a portfolio image to upload.' });
+    }
+    if ((user.workerProfile?.portfolio?.length || 0) >= 6) {
+      return res.status(409).json({ message: 'You can add up to 6 portfolio images.' });
+    }
+
+    const image = await saveImage(req.file, 'hire-helper/worker-portfolios', 'worker-portfolio');
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: user._id, 'workerProfile.portfolio.5': { $exists: false } },
+      {
+        $push: {
+          'workerProfile.portfolio': {
+            url: image.url,
+            createdAt: new Date(),
+          },
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!updatedUser) {
+      return res.status(409).json({ message: 'The portfolio is full. Remove an image before adding another.' });
+    }
+    return res.json({
+      ...(await getProfilePayload(updatedUser)),
+      message: 'Portfolio image added successfully.',
+      imageProvider: image.provider,
+    });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error('Error adding worker portfolio image:', error);
+    return res.status(500).json({ message: 'Server error while adding portfolio image.' });
+  }
+};
+
+export const removeWorkerPortfolioImage = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    if (!mongoose.isValidObjectId(req.params.imageId)) {
+      return res.status(400).json({ message: 'A valid portfolio image ID is required.' });
+    }
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: user._id },
+      { $pull: { 'workerProfile.portfolio': { _id: req.params.imageId } } },
+      { new: true }
+    );
+    if (!updatedUser || updatedUser.workerProfile.portfolio.length === user.workerProfile.portfolio.length) {
+      return res.status(404).json({ message: 'Portfolio image not found.' });
+    }
+    return res.json({
+      ...(await getProfilePayload(updatedUser)),
+      message: 'Portfolio image removed from your profile.',
+    });
+  } catch (error) {
+    console.error('Error removing worker portfolio image:', error);
+    return res.status(500).json({ message: 'Server error while removing portfolio image.' });
+  }
+};

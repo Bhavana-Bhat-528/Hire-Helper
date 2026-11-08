@@ -214,7 +214,7 @@ export default function SubmitRequest({
       if (response && response.success) {
         showToast(
           targetProvider
-            ? `Service request created and sent to ${targetProvider.name}! Waiting for provider to respond.`
+            ? `Request sent successfully to ${targetProvider.name}!`
             : 'Service request posted successfully! You can now ask providers to help.'
         );
         if (onClearPreselection) onClearPreselection();

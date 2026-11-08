@@ -73,6 +73,16 @@ const taskSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    // Optional scheduling fields – populated when a specific appointment time is booked.
+    // These are distinct from `deadline` which is the task due date, NOT the appointment time.
+    scheduledStart: {
+      type: Date,
+      default: null,
+    },
+    scheduledEnd: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

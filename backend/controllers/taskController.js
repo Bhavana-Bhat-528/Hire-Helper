@@ -2,6 +2,7 @@ import Task from '../models/Task.js';
 import Request from '../models/Request.js';
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
+import mongoose from 'mongoose';
 
 const ALLOWED_CATEGORIES = [
   'Plumbing',
@@ -18,10 +19,13 @@ export const createTask = async (req, res) => {
   try {
     const { title, description, category, budget, deadline, location, imageUrl, requestedProviderId } = req.body;
 
-    if (!title || !title.trim()) {
+    if (typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({ message: 'Task title is required.' });
     }
-    if (!description || !description.trim()) {
+    if (title.trim().length > 120) {
+      return res.status(400).json({ message: 'Task title must be 120 characters or fewer.' });
+    }
+    if (typeof description !== 'string' || !description.trim()) {
       return res.status(400).json({ message: 'Task description is required.' });
     }
     if (!category || !ALLOWED_CATEGORIES.includes(category)) {
@@ -29,8 +33,11 @@ export const createTask = async (req, res) => {
         message: `Category must be one of: ${ALLOWED_CATEGORIES.join(', ')}`,
       });
     }
-    if (budget === undefined || budget === null || Number(budget) < 0) {
+    if (budget === undefined || budget === null || budget === '' || !Number.isFinite(Number(budget)) || Number(budget) < 0) {
       return res.status(400).json({ message: 'Budget must be a non-negative number.' });
+    }
+    if (location !== undefined && typeof location !== 'string') {
+      return res.status(400).json({ message: 'Location must be text.' });
     }
     if (!deadline) {
       return res.status(400).json({ message: 'Deadline date is required.' });
@@ -41,6 +48,20 @@ export const createTask = async (req, res) => {
       return res.status(400).json({ message: 'Deadline must be a valid future date and time.' });
     }
 
+    let provider = null;
+    if (requestedProviderId) {
+      if (typeof requestedProviderId !== 'string' || !mongoose.isValidObjectId(requestedProviderId)) {
+        return res.status(400).json({ message: 'A valid provider ID is required.' });
+      }
+      provider = await User.findOne({ _id: requestedProviderId, role: 'jobseeker' });
+      if (!provider) {
+        return res.status(404).json({ message: 'Service provider not found.' });
+      }
+    }
+
+    if (imageUrl !== undefined && typeof imageUrl !== 'string') {
+      return res.status(400).json({ message: 'Image URL must be text.' });
+    }
     let finalImageUrl = (imageUrl || '').trim();
 
     if (req.file) {
@@ -81,25 +102,23 @@ export const createTask = async (req, res) => {
 
     // If user initiated this request targeting a specific provider,
     // create a PENDING request record so the provider receives it in their dashboard.
-    if (requestedProviderId) {
-      const provider = await User.findOne({ _id: requestedProviderId, role: 'jobseeker' });
-      if (provider) {
-        const pendingRequest = await Request.create({
-          task: savedTask._id,
-          applicant: provider._id,
-          coverMessage: 'Client direct request: Waiting for provider to review and respond',
-          proposedPrice: Number(budget),
-          status: 'pending',
-        });
+    if (provider) {
+      const pendingRequest = await Request.create({
+        task: savedTask._id,
+        applicant: provider._id,
+        coverMessage: 'The requester invited you to review this service request.',
+        proposedPrice: Number(budget),
+        status: 'pending',
+        requestType: 'direct_invitation',
+      });
 
-        await Notification.create({
-          user: provider._id,
-          relatedTask: savedTask._id,
-          relatedRequest: pendingRequest._id,
-          type: 'REQUEST_RECEIVED',
-          message: `${req.user.name} has requested you for the task: "${savedTask.title}".`,
-        });
-      }
+      await Notification.create({
+        user: provider._id,
+        relatedTask: savedTask._id,
+        relatedRequest: pendingRequest._id,
+        type: 'REQUEST_RECEIVED',
+        message: `${req.user.name} has requested you for the task: "${savedTask.title}".`,
+      });
     }
 
     const populatedTask = await Task.findById(savedTask._id)
@@ -129,8 +148,14 @@ export const requestProviderForTask = async (req, res) => {
   try {
     const { providerId, message } = req.body;
 
-    if (!providerId) {
-      return res.status(400).json({ message: 'providerId is required.' });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'A valid task ID is required.' });
+    }
+    if (typeof providerId !== 'string' || !mongoose.isValidObjectId(providerId)) {
+      return res.status(400).json({ message: 'A valid providerId is required.' });
+    }
+    if (message !== undefined && (typeof message !== 'string' || message.trim().length > 500)) {
+      return res.status(400).json({ message: 'Message must be text with at most 500 characters.' });
     }
 
     const task = await Task.findOne({ _id: req.params.id, postedBy: req.user._id });
@@ -138,10 +163,13 @@ export const requestProviderForTask = async (req, res) => {
       return res.status(404).json({ message: 'Task not found or unauthorized.' });
     }
 
-    if (task.status !== 'Open') {
+    if (task.status !== 'Open' || task.assignedTo) {
       return res.status(400).json({
         message: `Cannot send request to a provider for a task that is ${task.status}. Only Open tasks can be requested.`,
       });
+    }
+    if (task.deadline <= new Date()) {
+      return res.status(400).json({ message: 'Cannot send a request for a task whose deadline has passed.' });
     }
 
     const provider = await User.findOne({ _id: providerId, role: 'jobseeker' });
@@ -149,28 +177,33 @@ export const requestProviderForTask = async (req, res) => {
       return res.status(404).json({ message: 'Service provider not found.' });
     }
 
-    // Check if a request already exists between this task and provider
-    let request = await Request.findOne({ task: task._id, applicant: provider._id });
-    if (request) {
-      if (request.status === 'pending') {
-        return res.status(400).json({
+    const existingRequest = await Request.findOne({ task: task._id, applicant: provider._id });
+    if (existingRequest) {
+      if (existingRequest.status === 'pending') {
+        return res.status(409).json({
           message: `A request has already been sent to ${provider.name} and is currently pending their response.`,
         });
       }
-      // If previously rejected, allow re-requesting
-      request.status = 'pending';
-      request.coverMessage = message || 'Client direct service request';
-      request.proposedPrice = task.budget;
-      request.respondedAt = null;
-      await request.save();
-    } else {
+      return res.status(409).json({
+        message: `A request already exists for ${provider.name} and this task. A declined invitation cannot be reopened.`,
+      });
+    }
+
+    let request;
+    try {
       request = await Request.create({
         task: task._id,
         applicant: provider._id,
-        coverMessage: message || 'Client direct service request',
+        coverMessage: message?.trim() || 'Client direct service request',
         proposedPrice: task.budget,
         status: 'pending',
+        requestType: 'direct_invitation',
       });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({ message: 'A request already exists for this task and provider.' });
+      }
+      throw error;
     }
 
     // Notify provider in their account
@@ -195,7 +228,7 @@ export const requestProviderForTask = async (req, res) => {
 
     res.json({
       success: true,
-      message: `Request sent to ${provider.name}. Waiting for provider to respond.`,
+      message: `Request sent successfully to ${provider.name}!`,
       task: updatedTask,
       request,
     });
@@ -243,7 +276,10 @@ export const getMyTasks = async (req, res) => {
 // Get a single task by ID
 export const getTaskById = async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id)
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'A valid task ID is required.' });
+    }
+    const task = await Task.findOne({ _id: req.params.id, postedBy: req.user._id })
       .populate('postedBy', 'name email phone avatarUrl')
       .populate('assignedTo', 'name email phone avatarUrl')
       .populate({

@@ -213,6 +213,9 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                       if (!prov) return null;
                       const provId = prov._id || prov.id;
                       const provInitials = prov.name ? prov.name.slice(0, 2).toUpperCase() : 'SP';
+                      const requestKind = app.requestType === 'direct_invitation'
+                        ? 'Direct invitation'
+                        : 'Public job application';
 
                       let statusMessage = '';
                       if (app.status === 'pending') {
@@ -244,6 +247,9 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                               <div style={{ fontWeight: 600, fontSize: '14px' }}>
                                 Provider: {prov.name}
                               </div>
+                              <div style={{ fontSize: '12px', color: 'var(--ink-soft)' }}>
+                                {requestKind}
+                              </div>
                               <div
                                 style={{
                                   fontSize: '12px',
@@ -253,6 +259,11 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                               >
                                 {statusMessage}
                               </div>
+                              {app.responseMessage && (
+                                <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginTop: '3px' }}>
+                                  {app.responseMessage}
+                                </div>
+                              )}
                             </div>
                           </div>
 

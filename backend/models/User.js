@@ -6,8 +6,59 @@ const transform = (doc, ret) => {
   delete ret.__v;
   delete ret.passwordHash;
   delete ret.otp;
+  delete ret.otpExpiry;
+  delete ret.otpAttempts;
   return ret;
 };
+
+const portfolioImageSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { timestamps: false }
+);
+
+const workerProfileSchema = new mongoose.Schema(
+  {
+    professionalTitle: { type: String, trim: true, maxlength: 100, default: '' },
+    bio: { type: String, trim: true, maxlength: 1000, default: '' },
+    skills: {
+      type: [String],
+      default: [],
+      validate: [(items) => items.length <= 7, 'A maximum of 7 skills is allowed.'],
+    },
+    experienceYears: { type: Number, min: 0, max: 60, default: 0 },
+    city: { type: String, trim: true, maxlength: 80, default: '' },
+    state: { type: String, trim: true, maxlength: 80, default: '' },
+    serviceAreas: {
+      type: [String],
+      default: [],
+      validate: [(items) => items.length <= 20, 'A maximum of 20 service areas is allowed.'],
+    },
+    startingRate: { type: Number, min: 0, max: 1000000, default: null },
+    rateType: { type: String, enum: ['hourly', 'per_service', ''], default: '' },
+    languages: {
+      type: [String],
+      default: [],
+      validate: [(items) => items.length <= 20, 'A maximum of 20 languages is allowed.'],
+    },
+    isAvailable: { type: Boolean, default: true },
+    portfolio: {
+      type: [portfolioImageSchema],
+      default: [],
+      validate: [(items) => items.length <= 6, 'A maximum of 6 portfolio images is allowed.'],
+    },
+  },
+  { _id: false }
+);
 
 const userSchema = new mongoose.Schema(
   {
@@ -37,6 +88,12 @@ const userSchema = new mongoose.Schema(
         message: 'Please provide a valid phone number',
       },
     },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
     avatarUrl: {
       type: String,
       default: '',
@@ -59,6 +116,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    workerProfile: {
+      type: workerProfileSchema,
+      default: () => ({}),
+    },
     otp: {
       type: String,
       default: null,
@@ -67,6 +128,19 @@ const userSchema = new mongoose.Schema(
     otpExpiry: {
       type: Date,
       default: null,
+    },
+    otpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    scheduleLockToken: {
+      type: String,
+      select: false,
+    },
+    scheduleLockUntil: {
+      type: Date,
+      select: false,
     },
   },
   {

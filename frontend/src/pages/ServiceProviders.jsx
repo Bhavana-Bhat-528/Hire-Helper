@@ -36,6 +36,7 @@ export default function ServiceProviders({
       const params = new URLSearchParams();
       if (search.trim()) params.append('search', search.trim());
       if (locationFilter.trim()) params.append('location', locationFilter.trim());
+      if (selectedCategory !== 'All') params.append('category', selectedCategory);
 
       const data = await api.get(`/providers?${params.toString()}`);
       if (data && data.providers) {
@@ -47,7 +48,7 @@ export default function ServiceProviders({
     } finally {
       setLoading(false);
     }
-  }, [search, locationFilter]);
+  }, [search, locationFilter, selectedCategory]);
 
   useEffect(() => {
     fetchProviders();
@@ -103,7 +104,7 @@ export default function ServiceProviders({
       {/* Grid of Providers */}
       {loading ? (
         <Card style={{ padding: '40px', textAlign: 'center', color: 'var(--ink-soft)' }}>
-          <p>Loading verified service providers...</p>
+          <p>Loading service providers...</p>
         </Card>
       ) : error ? (
         <Card style={{ padding: '36px', textAlign: 'center' }}>
@@ -154,33 +155,40 @@ export default function ServiceProviders({
                   <Avatar initials={initials} src={p.avatarUrl} size={54} />
                   <div className="provider-meta">
                     <h3>{p.name}</h3>
-                    <div className="provider-badge-verified">
-                      <svg className="icn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                        <polyline points="22 4 12 14.01 9 11.01" />
-                      </svg>
-                      Verified Service Provider
+                    <div className={`provider-badge-verified${p.isVerified ? '' : ' provider-badge-unverified'}`}>
+                      {p.isVerified && (
+                        <svg className="icn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                          <polyline points="22 4 12 14.01 9 11.01" />
+                        </svg>
+                      )}
+                      {p.isVerified ? 'Verified Provider' : 'Service Provider'}
                     </div>
                   </div>
                 </div>
 
-                <div className="provider-contact-box">
-                  <div className="contact-row">
-                    <span>✉️</span>
-                    <span>{p.email}</span>
+                  <div className="provider-professional-info">
+                    <strong>{p.workerProfile?.professionalTitle || 'Skilled Service Provider'}</strong>
+                    <span>{[p.workerProfile?.city, p.workerProfile?.state].filter(Boolean).join(', ') || 'Location not provided'}</span>
+                    <span className={`provider-availability${p.workerProfile?.isAvailable === false ? ' is-unavailable' : ''}`}>
+                      {p.workerProfile?.isAvailable === false ? 'Unavailable' : 'Available for work'}
+                    </span>
+                    {p.workerProfile?.skills?.length > 0 && (
+                      <div className="provider-skill-list">
+                        {p.workerProfile.skills.slice(0, 4).map((skill) => <span key={skill}>{skill}</span>)}
+                        {p.workerProfile.skills.length > 4 && <span>+{p.workerProfile.skills.length - 4}</span>}
+                      </div>
+                    )}
                   </div>
-                  {p.phone && (
-                    <div className="contact-row">
-                      <span>📞</span>
-                      <span>{p.phone}</span>
-                    </div>
-                  )}
-                </div>
 
-                <div className="provider-stats-strip">
+                  <div className="provider-stats-strip">
                   <div className="prov-stat-item">
                     <span className="prov-stat-num">{p.stats?.completedTasks || 0}</span>
                     <span style={{ color: 'var(--ink-soft)' }}>Jobs Completed</span>
+                  </div>
+                  <div className="prov-stat-item">
+                    <span className="prov-stat-num">{p.workerProfile?.experienceYears || 0}</span>
+                    <span style={{ color: 'var(--ink-soft)' }}>Years Experience</span>
                   </div>
                 </div>
 

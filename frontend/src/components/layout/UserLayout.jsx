@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './UserLayout.css';
 import SidebarItem from '../common/SidebarItem/SidebarItem.jsx';
 import Avatar from '../common/Avatar/Avatar.jsx';
@@ -7,7 +8,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 
 export default function UserLayout({ currentTab, onNavigate, children, toast, onClearToast }) {
-  const { user, stats } = useAuth();
+  const { user, stats, logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -48,6 +50,11 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
         .toUpperCase()
         .slice(0, 2)
     : 'U';
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   const getPageTitle = () => {
     switch (currentTab) {
@@ -174,6 +181,9 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               <div className="user-role-tag">Service Requester</div>
             </div>
           </div>
+          <button className="user-signout-btn" type="button" onClick={handleLogout}>
+            Sign out
+          </button>
         </div>
       </aside>
 

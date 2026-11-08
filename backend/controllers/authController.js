@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { issueOtp, canResend } from "../utils/otp.js";
 
 //Generate JWT token
 const generateToken = (userId) => {
@@ -68,9 +69,17 @@ export const signup = async(req,res) => {
             isVerified : false,
         });
 
+        //Email a 6-digit verification code. If email sending fails the account still exists,and the user can press "Resend code" on the verify page.        
+         try {             
+            await issueOtp(user, "verify");
+        } catch (mailError) {             
+            console.error("Could not send verification email:", mailError.message);         
+        }
+
         //Send safe user details
         return res.status(201).json({
-            message:"Registration successfull",
+            message:"Registration successfull.Check your email for a verification code.",
+            needsVerification:true,
             user:{
                 id : user.id,
                 name : user.name,
@@ -109,18 +118,18 @@ export const signin = async (req,res) => {
         //check required fields
         if(!email || !password){
             return res.status(400).json({
-                message : "Email and password are requied",
+                message : "Email and password are required",
             });
         }
 
-        //Find the user and retrieve the passwrd hash
+        //Find the user and retrieve the password hash
         const user = await User.findOne({
             email:email.trim().toLowerCase(),
         }).select("+passwordHash"); 
 
         if(!user){
             return res.status(401).json({
-                meassage:"Inavalid email or password",
+                message:"Invalid email or password",
             });
         }
 
@@ -131,9 +140,22 @@ export const signin = async (req,res) => {
 
         if(!issPasswordCorrect){
             return res.status(401).json({
-                meassage:"Invalis email or password",
+                message:"Invalid email or password",
             });
         }
+     
+        // Block sign in until the email is verified (sent after the password check, so unverified status is never revealed to someone without the password)     
+        if (!user.isVerified) {       
+            try {
+                if (canResend(user)) await issueOtp(user, "verify");       
+            } catch (mailError) {         
+                console.error("Could not send verification email:", mailError.message); }       
+                      return res.status(403).json({        
+                         message: "Please verify your email to continue.",         
+                         needsVerification: true,         
+                         email: user.email,       
+                        });
+    }
 
     // Generate JWT
     const token = generateToken(user._id);

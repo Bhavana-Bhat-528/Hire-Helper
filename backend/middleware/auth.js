@@ -1,47 +1,46 @@
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
 export const authMiddleware = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  const [scheme, token, ...extra] = authHeader?.split(' ') || [];
+
+  if (scheme !== 'Bearer' || !token || extra.length > 0) {
+    return res.status(401).json({ message: 'Authentication required. Please sign in.' });
+  }
+
+  let decoded;
   try {
-    let userId = null;
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ message: 'Invalid or expired token.' });
+  }
 
-    // Check Authorization header: "Bearer <tokenOrId>"
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      if (token && mongoose.Types.ObjectId.isValid(token)) {
-        userId = token;
-      }
-    }
+  if (!decoded.id || !mongoose.isValidObjectId(decoded.id)) {
+    return res.status(401).json({ message: 'Invalid or expired token.' });
+  }
 
-    // Also support X-User-Id header for flexible authentication integration
-    if (!userId && req.headers['x-user-id']) {
-      const customId = req.headers['x-user-id'];
-      if (customId && customId !== 'undefined' && mongoose.Types.ObjectId.isValid(customId)) {
-        userId = customId;
-      }
-    }
-
-    if (!userId) {
-      // Find the first business user as a fallback requester if none passed,
-      // ensuring testing works out of the box before auth module integration
-      const defaultUser = await User.findOne({ role: 'business' }) || await User.findOne();
-      if (defaultUser) {
-        req.user = defaultUser;
-        return next();
-      }
-      return res.status(401).json({ message: 'Authentication required. No user found.' });
-    }
-
-    const user = await User.findById(userId);
+  try {
+    const user = await User.findById(decoded.id);
     if (!user) {
       return res.status(401).json({ message: 'User not found or session expired.' });
     }
 
     req.user = user;
-    next();
+    req.userId = user._id.toString();
+    return next();
   } catch (error) {
     console.error('Auth middleware error:', error);
-    res.status(500).json({ message: 'Server error during authentication', error: error.message });
+    return res.status(500).json({ message: 'Server error during authentication.' });
   }
+};
+
+export const protect = authMiddleware;
+
+export const authorizeRoles = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({ message: 'Access denied for this account role.' });
+  }
+  return next();
 };
