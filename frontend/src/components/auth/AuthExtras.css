@@ -1,0 +1,121 @@
+.auth-notice {   
+    margin: -8px 0 18px;   
+    padding: 10px 12px;   
+    border-radius: 8px;   
+    background: var(--teal-soft);   
+    color: var(--teal-dark);   
+    font-size: 13px; }
+
+.auth-links {   
+    display: flex;   
+    justify-content: space-between;   
+    flex-wrap: wrap;   
+    gap: 8px 16px;   
+    margin-top: 22px;   
+    font-size: 13px; }
+
+.auth-links a, .auth-link-btn {   
+    color: var(--teal);   
+    font-weight: 600;   
+    text-decoration: none; }
+
+.auth-links a:hover, .auth-link-btn:hover:not(:disabled) {  
+     text-decoration: underline; }
+
+.auth-link-btn {   
+    padding: 0;   
+    border: 0;   
+    background: none;   
+    cursor: pointer;   
+    font: 600 13px 'Work Sans', sans-serif; }
+
+.auth-link-btn:disabled {   
+    color: var(--ink-soft);   
+    cursor: default;   
+    font-weight: 400; }
+
+.login-field-hint {
+  color: var(--ink-soft);   
+  font-size: 12px;   
+  font-weight: 400; }
+
+.otp-input {   
+    text-align: center;   
+    letter-spacing: 0.5em;   
+    font-size: 22px !important; }
+
+.role-choice {   
+    display: grid;  
+    grid-template-columns: 1fr 1fr;   
+    gap: 10px;   
+    margin: 0;   
+    padding: 0;  
+    border: 0; }
+
+.role-choice legend {   
+    margin-bottom: 7px;  
+    padding: 0;   
+    color: var(--ink);   
+    font-size: 13px;   
+    font-weight: 600; }
+
+.role-choice label {   
+    display: grid;   
+    gap: 2px;   
+    padding: 12px;   
+    border: 1px solid var(--line);   
+    border-radius: 8px;   
+    background: #fff;   
+    cursor: pointer;   
+    font-size: 13px; }
+
+.role-choice label span {   
+    color: var(--ink-soft);   
+    font-size: 12px; }
+
+.role-choice label.is-selected {   
+    border-color: var(--teal);   
+    background: var(--teal-soft); }
+
+.role-choice input {   
+    position: absolute;   
+    opacity: 0;  
+    pointer-events: none; }
+
+.role-choice label:focus-within {   
+    outline: 2px solid var(--teal-soft);   
+    border-color: var(--teal); }
+    
+@media (max-width: 480px) {
+  .role-choice { grid-template-columns: 1fr; }
+}
+
+/* show/hide password eye */ 
+.pw-wrap { 
+ position: relative; 
+} 
+.login-field .pw-wrap input { 
+ padding-right: 46px; 
+} 
+.pw-toggle { 
+ position: absolute; 
+ top: 50%; 
+ right: 6px; 
+ transform: translateY(-50%); 
+ width: 36px; 
+ height: 36px; 
+ display: grid; 
+ place-items: center; 
+ border: 0; 
+ border-radius: 6px; 
+ background: none; 
+ color: var(--ink-soft); 
+ cursor: pointer; 
+} 
+.pw-toggle:hover { 
+ background: var(--bg); 
+ color: var(--ink); 
+} 
+.pw-toggle:focus-visible { 
+ outline: 2px solid var(--teal); 
+}

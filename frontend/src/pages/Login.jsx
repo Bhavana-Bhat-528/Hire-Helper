@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './Login.css';
+import '../components/auth/AuthExtras.css';
+import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 function homeForRole(role) {
   return role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
@@ -38,6 +40,15 @@ export default function Login() {
         { replace: true }
       );
     } catch (loginError) {
+      if (loginError.status === 403 && loginError.data?.needsVerification) {         
+        navigate('/verify-email', {           
+          state: {             
+            email: email.trim(),             
+            notice: "Your email isn't verified yet. We've sent you a new code.",           
+          },         
+        });         
+        return;       
+      }
       setError(loginError.message || 'Unable to sign in. Please check your credentials.');
     } finally {
       setSubmitting(false);
@@ -57,6 +68,10 @@ export default function Login() {
 
         <h1 id="login-title">Welcome back</h1>
         <p className="login-intro">Sign in to continue to your Hire-Helper account.</p>
+        
+        {location.state?.notice && (
+          <p className="auth-notice" role="status">{location.state.notice}</p>
+        )}
 
         <form className="login-form" onSubmit={handleSubmit}>
           <label className="login-field">
@@ -73,8 +88,7 @@ export default function Login() {
 
           <label className="login-field">
             <span>Password</span>
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               autoComplete="current-password"
               required
@@ -89,6 +103,11 @@ export default function Login() {
             {submitting ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
+
+        <div className="auth-links">
+          <Link to="/forgot-password">Forgot password?</Link>
+          <Link to="/signup">Create an account</Link>
+        </div>
       </section>
     </main>
   );
