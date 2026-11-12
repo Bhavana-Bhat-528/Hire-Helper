@@ -32,6 +32,26 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
     return () => clearInterval(interval);
   }, [user]);
 
+  useEffect(() => {
+    const handleSync = () => {
+      window.location.reload();
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        window.location.reload();
+      }
+    };
+
+    window.addEventListener('hire-helper:sync', handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('hire-helper:sync', handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
   const handleMarkAllRead = async () => {
     try {
       await api.patch('/notifications/read-all', {});

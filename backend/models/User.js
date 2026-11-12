@@ -60,6 +60,48 @@ const workerProfileSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const workerSettingsSchema = new mongoose.Schema(
+  {
+    notifications: {
+      type: {
+        directJobRequests: { type: Boolean, default: true },
+        applicationUpdates: { type: Boolean, default: true },
+        taskReminders: { type: Boolean, default: false },
+      },
+      default: () => ({})
+    },
+    jobPreferences: {
+      type: {
+        preferredCategories: { type: [String], default: [] },
+        preferredLocations: { type: [String], default: [] },
+        minimumBudget: { type: Number, default: 0, min: 0 },
+      },
+      default: () => ({})
+    },
+    privacy: {
+      type: {
+        profileVisibility: {
+          type: String,
+          enum: ['public', 'private'],
+          default: 'public',
+        },
+      },
+      default: () => ({})
+    },
+    appearance: {
+      type: {
+        theme: {
+          type: String,
+          enum: ['light', 'dark', 'system'],
+          default: 'system',
+        },
+      },
+      default: () => ({})
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -118,6 +160,10 @@ const userSchema = new mongoose.Schema(
     },
     workerProfile: {
       type: workerProfileSchema,
+      default: () => ({}),
+    },
+    workerSettings: {
+      type: workerSettingsSchema,
       default: () => ({}),
     },
     otp: {

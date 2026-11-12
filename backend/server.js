@@ -1,8 +1,10 @@
 import express from "express";
 import cors from "cors";
+import http from "http";
 import "dotenv/config";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import { initSocket } from "./socket.js";
 
 import taskRoutes from "./routes/taskRoutes.js";
 import providerRoutes from "./routes/providerRoutes.js";
@@ -18,10 +20,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const server = http.createServer(app);
 
 app.use(cors());
 app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+initSocket(server);
 
 // Demo data is loaded only by explicitly running the development seed script.
 connectDB();
@@ -41,6 +45,6 @@ app.get("/api/health", (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Server is listening to port number ${PORT}`);
 });

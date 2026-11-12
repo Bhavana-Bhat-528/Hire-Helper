@@ -18,6 +18,7 @@ import WorkerFeed from '../pages/worker/WorkerFeed.jsx';
 import WorkerJobDetail from '../pages/worker/WorkerJobDetail.jsx';
 import WorkerRequests from '../pages/worker/WorkerRequests.jsx';
 import WorkerProfile from '../pages/worker/WorkerProfile.jsx';
+import WorkerSettings from '../pages/worker/WorkerSettings.jsx';
 import Login from '../pages/Login.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import Signup from '../pages/Signup.jsx';
@@ -211,7 +212,7 @@ export default function AppRoutes() {
           <Route path="/worker/requests" element={<WorkerRequests />} />
           <Route path="/worker/schedule" element={<ComingSoon pageName="My Schedule" />} />
           <Route path="/worker/profile" element={<WorkerProfile />} />
-          <Route path="/worker/settings" element={<ComingSoon pageName="Worker Settings" />} />
+          <Route path="/worker/settings" element={<WorkerSettings />} />
         </Route>
       </Route>
 
