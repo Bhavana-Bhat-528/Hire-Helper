@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './UserLayout.css';
 import SidebarItem from '../common/SidebarItem/SidebarItem.jsx';
@@ -15,31 +15,34 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
-    async function loadNotifications() {
-      try {
-        const data = await api.get('/notifications');
-        if (data && data.notifications) {
-          setNotifications(data.notifications);
-          setUnreadCount(data.unreadCount || 0);
-        }
-      } catch (e) {
-        // quiet error on notification poll
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await api.get('/notifications');
+      if (data && data.notifications) {
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount || 0);
       }
+    } catch (e) {
+      // quiet error on notification poll
     }
-    loadNotifications();
-    const interval = setInterval(loadNotifications, 15000);
-    return () => clearInterval(interval);
-  }, [user]);
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+      const interval = setInterval(loadNotifications, 15000);
+      return () => clearInterval(interval);
+    }
+  }, [user, loadNotifications]);
 
   useEffect(() => {
     const handleSync = () => {
-      window.location.reload();
+      loadNotifications();
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        window.location.reload();
+        loadNotifications();
       }
     };
 
@@ -50,7 +53,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
       window.removeEventListener('hire-helper:sync', handleSync);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [loadNotifications]);
 
   const handleMarkAllRead = async () => {
     try {

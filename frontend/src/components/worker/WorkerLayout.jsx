@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import './WorkerLayout.css';
 import Avatar from '../common/Avatar/Avatar.jsx';
@@ -108,28 +108,27 @@ export default function WorkerLayout() {
   })();
 
   // Load notifications
-  useEffect(() => {
-    let active = true;
-    async function loadNotifs() {
-      try {
-        const data = await api.get('/notifications');
-        if (active && data?.notifications) {
-          setNotifications(data.notifications);
-          setUnreadCount(data.unreadCount || 0);
-        }
-      } catch {
-        // silent — notifications are non-critical
+  const loadNotifs = useCallback(async () => {
+    try {
+      const data = await api.get('/notifications');
+      if (data?.notifications) {
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount || 0);
       }
+    } catch {
+      // silent — notifications are non-critical
     }
+  }, []);
+
+  useEffect(() => {
     if (user) {
       loadNotifs();
       const id = setInterval(loadNotifs, 15000);
       return () => {
-        active = false;
         clearInterval(id);
       };
     }
-  }, [user]);
+  }, [user, loadNotifs]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -144,12 +143,12 @@ export default function WorkerLayout() {
 
   useEffect(() => {
     const handleSync = () => {
-      window.location.reload();
+      loadNotifs();
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        window.location.reload();
+        loadNotifs();
       }
     };
 
@@ -160,7 +159,7 @@ export default function WorkerLayout() {
       window.removeEventListener('hire-helper:sync', handleSync);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [loadNotifs]);
 
   const handleMarkAllRead = async () => {
     try {

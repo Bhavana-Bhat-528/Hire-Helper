@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './WorkerSettings.css';
 import Button from '../../components/common/Button/Button.jsx';
@@ -6,6 +6,7 @@ import Card from '../../components/common/Card/Card.jsx';
 import Input from '../../components/common/Input/Input.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
+import { getFormDraft, saveFormDraft, clearFormDraft, isFormDirty } from '../../utils/formDrafts.js';
 
 const DEFAULT_SETTINGS = {
   notifications: {
@@ -43,6 +44,9 @@ const JOB_CATEGORIES = [
 export default function WorkerSettings({ showToast }) {
   const navigate = useNavigate();
   const { user, logout, syncUser } = useAuth();
+  const userId = user?._id || user?.id || '';
+
+  const [savedSettings, setSavedSettings] = useState(DEFAULT_SETTINGS);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +54,8 @@ export default function WorkerSettings({ showToast }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [newLocation, setNewLocation] = useState('');
+
+  const isDirty = useMemo(() => isFormDirty(settings, savedSettings), [settings, savedSettings]);
 
   useEffect(() => {
     let ignore = false;
@@ -61,7 +67,7 @@ export default function WorkerSettings({ showToast }) {
         const data = await api.get('/worker/settings');
         if (ignore) return;
         const serverSettings = data?.settings || {};
-        const nextSettings = {
+        const normalizedServer = {
           notifications: {
             ...DEFAULT_SETTINGS.notifications,
             ...(serverSettings.notifications || {}),
@@ -89,7 +95,37 @@ export default function WorkerSettings({ showToast }) {
           },
           availability: data?.availability ?? DEFAULT_SETTINGS.availability,
         };
-        setSettings(nextSettings);
+
+        setSavedSettings(normalizedServer);
+
+        // Check if there is an unsaved draft in sessionStorage for this user
+        const draft = getFormDraft(userId, 'worker_settings');
+        if (draft) {
+          setSettings({
+            ...normalizedServer,
+            ...draft,
+            notifications: {
+              ...normalizedServer.notifications,
+              ...(draft.notifications || {}),
+            },
+            jobPreferences: {
+              ...normalizedServer.jobPreferences,
+              ...(draft.jobPreferences || {}),
+            },
+            privacy: {
+              ...normalizedServer.privacy,
+              ...(draft.privacy || {}),
+            },
+            appearance: {
+              ...normalizedServer.appearance,
+              ...(draft.appearance || {}),
+            },
+            availability: typeof draft.availability === 'boolean' ? draft.availability : normalizedServer.availability,
+          });
+        } else {
+          setSettings(normalizedServer);
+        }
+
         if (data?.account) {
           setAccount(data.account);
         }
@@ -106,7 +142,18 @@ export default function WorkerSettings({ showToast }) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [userId]);
+
+  // Persist draft to sessionStorage whenever settings change while dirty
+  useEffect(() => {
+    if (!loading && userId) {
+      if (isDirty) {
+        saveFormDraft(userId, 'worker_settings', settings);
+      } else {
+        clearFormDraft(userId, 'worker_settings');
+      }
+    }
+  }, [settings, isDirty, userId, loading]);
 
   const updateSetting = (section, field, value) => {
     setSettings((current) => ({
@@ -164,7 +211,9 @@ export default function WorkerSettings({ showToast }) {
     }));
   };
 
-  const saveSettings = async () => {
+  const saveSettings = async (event) => {
+    if (event) event.preventDefault();
+    if (saving || loading) return;
     try {
       setSaving(true);
       setError('');
@@ -178,7 +227,7 @@ export default function WorkerSettings({ showToast }) {
       };
       const data = await api.patch('/worker/settings', payload);
       const serverSettings = data?.settings || {};
-      const nextSettings = {
+      const confirmed = {
         notifications: {
           ...DEFAULT_SETTINGS.notifications,
           ...(serverSettings.notifications || {}),
@@ -206,7 +255,11 @@ export default function WorkerSettings({ showToast }) {
         },
         availability: data?.availability ?? settings.availability,
       };
-      setSettings(nextSettings);
+
+      setSavedSettings(confirmed);
+      setSettings(confirmed);
+      clearFormDraft(userId, 'worker_settings');
+
       if (data?.account) {
         setAccount(data.account);
       }
@@ -225,6 +278,13 @@ export default function WorkerSettings({ showToast }) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const discardChanges = () => {
+    setSettings(savedSettings);
+    clearFormDraft(userId, 'worker_settings');
+    setError('');
+    setNotice('');
   };
 
   const handleLogout = () => {
@@ -445,7 +505,12 @@ export default function WorkerSettings({ showToast }) {
       </div>
 
       <div className="ws-footer">
-        <Button type="button" variant="primary" onClick={saveSettings} disabled={saving || loading}>
+        {isDirty && (
+          <Button type="button" variant="outline" onClick={discardChanges} disabled={saving}>
+            Discard changes
+          </Button>
+        )}
+        <Button type="button" variant="primary" onClick={saveSettings} disabled={saving || loading || !isDirty}>
           {saving ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>

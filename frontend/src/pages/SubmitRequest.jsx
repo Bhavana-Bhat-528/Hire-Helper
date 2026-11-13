@@ -4,11 +4,16 @@ import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Input from '../components/common/Input/Input.jsx';
 import api from '../utils/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { getFormDraft, saveFormDraft, clearFormDraft } from '../utils/formDrafts.js';
 
 const CATEGORIES = [
   'Plumbing',
   'Electrical',
   'Cleaning',
+  'Carpentry',
+  'Painting',
+  'Home Repair',
   'Tutoring',
   'Delivery',
   'Design',
@@ -22,6 +27,9 @@ export default function SubmitRequest({
   preselectedCategory,
   onClearPreselection,
 }) {
+  const { user } = useAuth();
+  const userId = user?._id || user?.id || '';
+
   const getInitialDeadline = () => {
     const d = new Date();
     d.setDate(d.getDate() + 3);
@@ -29,14 +37,20 @@ export default function SubmitRequest({
     return d.toISOString().slice(0, 16);
   };
 
-  const [formData, setFormData] = useState({
-    title: '',
-    category: preselectedCategory || 'Cleaning',
-    description: '',
-    budget: '',
-    deadline: getInitialDeadline(),
-    location: '',
-    imageUrl: '',
+  const [formData, setFormData] = useState(() => {
+    const draft = getFormDraft(userId, 'submit_request');
+    if (draft && !preselectedCategory) {
+      return draft;
+    }
+    return {
+      title: '',
+      category: preselectedCategory || 'Cleaning',
+      description: '',
+      budget: '',
+      deadline: getInitialDeadline(),
+      location: '',
+      imageUrl: '',
+    };
   });
 
   const [targetProvider, setTargetProvider] = useState(preselectedProvider || null);
@@ -51,6 +65,19 @@ export default function SubmitRequest({
   const [isDragOver, setIsDragOver] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [uploadProvider, setUploadProvider] = useState(null);
+
+  useEffect(() => {
+    if (userId) {
+      const hasContent = Boolean(
+        formData.title?.trim() || formData.description?.trim() || formData.budget || formData.location?.trim()
+      );
+      if (hasContent) {
+        saveFormDraft(userId, 'submit_request', formData);
+      } else {
+        clearFormDraft(userId, 'submit_request');
+      }
+    }
+  }, [formData, userId]);
 
   useEffect(() => {
     if (preselectedCategory) {
@@ -212,6 +239,7 @@ export default function SubmitRequest({
       const response = await api.post('/tasks', payload);
 
       if (response && response.success) {
+        clearFormDraft(userId, 'submit_request');
         showToast(
           targetProvider
             ? `Request sent successfully to ${targetProvider.name}!`

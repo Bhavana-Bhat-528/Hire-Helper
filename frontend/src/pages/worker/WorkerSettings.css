@@ -273,6 +273,7 @@
 .ws-footer {
   display: flex;
   justify-content: flex-end;
+  gap: 12px;
   padding-bottom: 24px;
 }
 
