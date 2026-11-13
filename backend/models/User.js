@@ -60,43 +60,63 @@ const workerProfileSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const notificationsSettingsSchema = new mongoose.Schema(
+  {
+    directJobRequests: { type: Boolean, default: true },
+    applicationUpdates: { type: Boolean, default: true },
+    taskReminders: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+const jobPreferencesSettingsSchema = new mongoose.Schema(
+  {
+    preferredCategories: { type: [String], default: [] },
+    preferredLocations: { type: [String], default: [] },
+    minimumBudget: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false }
+);
+
+const privacySettingsSchema = new mongoose.Schema(
+  {
+    profileVisibility: {
+      type: String,
+      enum: ['public', 'private'],
+      default: 'public',
+    },
+  },
+  { _id: false }
+);
+
+const appearanceSettingsSchema = new mongoose.Schema(
+  {
+    theme: {
+      type: String,
+      enum: ['light', 'dark', 'system'],
+      default: 'system',
+    },
+  },
+  { _id: false }
+);
+
 const workerSettingsSchema = new mongoose.Schema(
   {
     notifications: {
-      type: {
-        directJobRequests: { type: Boolean, default: true },
-        applicationUpdates: { type: Boolean, default: true },
-        taskReminders: { type: Boolean, default: false },
-      },
-      default: () => ({})
+      type: notificationsSettingsSchema,
+      default: () => ({}),
     },
     jobPreferences: {
-      type: {
-        preferredCategories: { type: [String], default: [] },
-        preferredLocations: { type: [String], default: [] },
-        minimumBudget: { type: Number, default: 0, min: 0 },
-      },
-      default: () => ({})
+      type: jobPreferencesSettingsSchema,
+      default: () => ({}),
     },
     privacy: {
-      type: {
-        profileVisibility: {
-          type: String,
-          enum: ['public', 'private'],
-          default: 'public',
-        },
-      },
-      default: () => ({})
+      type: privacySettingsSchema,
+      default: () => ({}),
     },
     appearance: {
-      type: {
-        theme: {
-          type: String,
-          enum: ['light', 'dark', 'system'],
-          default: 'system',
-        },
-      },
-      default: () => ({})
+      type: appearanceSettingsSchema,
+      default: () => ({}),
     },
   },
   { _id: false }

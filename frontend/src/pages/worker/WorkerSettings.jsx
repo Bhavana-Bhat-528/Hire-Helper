@@ -42,8 +42,9 @@ const JOB_CATEGORIES = [
 
 export default function WorkerSettings({ showToast }) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, syncUser } = useAuth();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -59,12 +60,39 @@ export default function WorkerSettings({ showToast }) {
         setError('');
         const data = await api.get('/worker/settings');
         if (ignore) return;
+        const serverSettings = data?.settings || {};
         const nextSettings = {
-          ...DEFAULT_SETTINGS,
-          ...(data?.settings || {}),
+          notifications: {
+            ...DEFAULT_SETTINGS.notifications,
+            ...(serverSettings.notifications || {}),
+          },
+          jobPreferences: {
+            ...DEFAULT_SETTINGS.jobPreferences,
+            ...(serverSettings.jobPreferences || {}),
+            preferredCategories: Array.isArray(serverSettings.jobPreferences?.preferredCategories)
+              ? serverSettings.jobPreferences.preferredCategories
+              : [],
+            preferredLocations: Array.isArray(serverSettings.jobPreferences?.preferredLocations)
+              ? serverSettings.jobPreferences.preferredLocations
+              : [],
+            minimumBudget: Number.isFinite(Number(serverSettings.jobPreferences?.minimumBudget))
+              ? Number(serverSettings.jobPreferences.minimumBudget)
+              : 0,
+          },
+          privacy: {
+            ...DEFAULT_SETTINGS.privacy,
+            ...(serverSettings.privacy || {}),
+          },
+          appearance: {
+            ...DEFAULT_SETTINGS.appearance,
+            ...(serverSettings.appearance || {}),
+          },
           availability: data?.availability ?? DEFAULT_SETTINGS.availability,
         };
         setSettings(nextSettings);
+        if (data?.account) {
+          setAccount(data.account);
+        }
       } catch (requestError) {
         if (!ignore) {
           setError(requestError.message || 'Unable to load your worker settings.');
@@ -149,14 +177,49 @@ export default function WorkerSettings({ showToast }) {
         availability: settings.availability,
       };
       const data = await api.patch('/worker/settings', payload);
-      setSettings((current) => ({
-        ...current,
-        ...DEFAULT_SETTINGS,
-        ...(data?.settings || {}),
-        availability: data?.availability ?? current.availability,
-      }));
-      if (showToast) showToast('Worker settings saved successfully.');
-      setNotice('Settings updated successfully.');
+      const serverSettings = data?.settings || {};
+      const nextSettings = {
+        notifications: {
+          ...DEFAULT_SETTINGS.notifications,
+          ...(serverSettings.notifications || {}),
+        },
+        jobPreferences: {
+          ...DEFAULT_SETTINGS.jobPreferences,
+          ...(serverSettings.jobPreferences || {}),
+          preferredCategories: Array.isArray(serverSettings.jobPreferences?.preferredCategories)
+            ? serverSettings.jobPreferences.preferredCategories
+            : [],
+          preferredLocations: Array.isArray(serverSettings.jobPreferences?.preferredLocations)
+            ? serverSettings.jobPreferences.preferredLocations
+            : [],
+          minimumBudget: Number.isFinite(Number(serverSettings.jobPreferences?.minimumBudget))
+            ? Number(serverSettings.jobPreferences.minimumBudget)
+            : 0,
+        },
+        privacy: {
+          ...DEFAULT_SETTINGS.privacy,
+          ...(serverSettings.privacy || {}),
+        },
+        appearance: {
+          ...DEFAULT_SETTINGS.appearance,
+          ...(serverSettings.appearance || {}),
+        },
+        availability: data?.availability ?? settings.availability,
+      };
+      setSettings(nextSettings);
+      if (data?.account) {
+        setAccount(data.account);
+      }
+      if (syncUser && typeof data?.availability === 'boolean') {
+        syncUser({
+          workerProfile: {
+            ...(user?.workerProfile || {}),
+            isAvailable: data.availability,
+          },
+        });
+      }
+      if (showToast) showToast('Saved Successfully');
+      setNotice('Saved Successfully');
     } catch (requestError) {
       setError(requestError.message || 'Unable to save your settings.');
     } finally {
@@ -168,6 +231,8 @@ export default function WorkerSettings({ showToast }) {
     logout();
     navigate('/login', { replace: true });
   };
+
+  const accountInfo = account || user;
 
   return (
     <div className="ws-page">
@@ -371,17 +436,17 @@ export default function WorkerSettings({ showToast }) {
           </div>
 
           <div className="ws-account-list">
-            <div><span>Full name</span><strong>{user?.name || 'Not available'}</strong></div>
-            <div><span>Email address</span><strong>{user?.email || 'Not available'}</strong></div>
-            <div><span>Account role</span><strong>{user?.role === 'jobseeker' ? 'Skilled Worker' : user?.role || 'Not available'}</strong></div>
-            <div><span>Email verification</span><strong>{user?.isVerified ? 'Verified' : 'Unverified'}</strong></div>
+            <div><span>Full name</span><strong>{accountInfo?.name || 'Not available'}</strong></div>
+            <div><span>Email address</span><strong>{accountInfo?.email || 'Not available'}</strong></div>
+            <div><span>Account role</span><strong>{accountInfo?.role === 'jobseeker' ? 'Skilled Worker' : accountInfo?.role || 'Not available'}</strong></div>
+            <div><span>Email verification</span><strong>{accountInfo?.isVerified ? 'Verified' : 'Unverified'}</strong></div>
           </div>
         </Card>
       </div>
 
       <div className="ws-footer">
         <Button type="button" variant="primary" onClick={saveSettings} disabled={saving || loading}>
-          {saving ? 'Saving...' : 'Save settings'}
+          {saving ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>
     </div>

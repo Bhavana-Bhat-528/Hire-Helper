@@ -237,21 +237,41 @@ function normalizeStringArray(value, maxItems = 20, maxLength = 80) {
 }
 
 function normalizeWorkerSettings(rawSettings = {}) {
+  const raw = rawSettings && typeof rawSettings.toObject === 'function'
+    ? rawSettings.toObject()
+    : (rawSettings && rawSettings._doc ? rawSettings._doc : rawSettings) || {};
+
+  const rawNotifications = raw.notifications && typeof raw.notifications.toObject === 'function'
+    ? raw.notifications.toObject()
+    : raw.notifications || {};
+
+  const rawJobPreferences = raw.jobPreferences && typeof raw.jobPreferences.toObject === 'function'
+    ? raw.jobPreferences.toObject()
+    : raw.jobPreferences || {};
+
+  const rawPrivacy = raw.privacy && typeof raw.privacy.toObject === 'function'
+    ? raw.privacy.toObject()
+    : raw.privacy || {};
+
+  const rawAppearance = raw.appearance && typeof raw.appearance.toObject === 'function'
+    ? raw.appearance.toObject()
+    : raw.appearance || {};
+
   const notifications = {
     ...DEFAULT_WORKER_SETTINGS.notifications,
-    ...(rawSettings.notifications || {}),
+    ...rawNotifications,
   };
   const jobPreferences = {
     ...DEFAULT_WORKER_SETTINGS.jobPreferences,
-    ...(rawSettings.jobPreferences || {}),
+    ...rawJobPreferences,
   };
   const privacy = {
     ...DEFAULT_WORKER_SETTINGS.privacy,
-    ...(rawSettings.privacy || {}),
+    ...rawPrivacy,
   };
   const appearance = {
     ...DEFAULT_WORKER_SETTINGS.appearance,
-    ...(rawSettings.appearance || {}),
+    ...rawAppearance,
   };
   return {
     notifications: {
@@ -298,7 +318,7 @@ function sanitizeWorkerSettings(payload) {
   const allowedTopLevel = new Set(['notifications', 'jobPreferences', 'privacy', 'appearance', 'availability']);
   assertAllowedKeys(payload, allowedTopLevel, 'worker settings');
 
-  const nextSettings = normalizeWorkerSettings({});
+  const sanitized = {};
 
   if ('notifications' in payload) {
     const notifications = payload.notifications;
@@ -306,13 +326,14 @@ function sanitizeWorkerSettings(payload) {
       throw new ProfileInputError('Notification settings must be an object.');
     }
     assertAllowedKeys(notifications, new Set(['directJobRequests', 'applicationUpdates', 'taskReminders']), 'notification settings');
+    sanitized.notifications = {};
     const allowedNotifications = ['directJobRequests', 'applicationUpdates', 'taskReminders'];
     for (const key of allowedNotifications) {
       if (key in notifications) {
         if (typeof notifications[key] !== 'boolean') {
           throw new ProfileInputError(`${key} must be true or false.`);
         }
-        nextSettings.notifications[key] = notifications[key];
+        sanitized.notifications[key] = notifications[key];
       }
     }
   }
@@ -323,6 +344,7 @@ function sanitizeWorkerSettings(payload) {
       throw new ProfileInputError('Job preferences must be an object.');
     }
     assertAllowedKeys(jobPreferences, new Set(['preferredCategories', 'preferredLocations', 'minimumBudget']), 'job preferences');
+    sanitized.jobPreferences = {};
 
     if ('preferredCategories' in jobPreferences) {
       if (!Array.isArray(jobPreferences.preferredCategories)) {
@@ -331,14 +353,14 @@ function sanitizeWorkerSettings(payload) {
       const categories = normalizeStringArray(jobPreferences.preferredCategories, 20, 80).filter((item) =>
         SETTINGS_CATEGORIES.includes(item)
       );
-      nextSettings.jobPreferences.preferredCategories = categories;
+      sanitized.jobPreferences.preferredCategories = categories;
     }
 
     if ('preferredLocations' in jobPreferences) {
       if (!Array.isArray(jobPreferences.preferredLocations)) {
         throw new ProfileInputError('Preferred locations must be a list.');
       }
-      nextSettings.jobPreferences.preferredLocations = normalizeStringArray(jobPreferences.preferredLocations, 20, 120);
+      sanitized.jobPreferences.preferredLocations = normalizeStringArray(jobPreferences.preferredLocations, 20, 120);
     }
 
     if ('minimumBudget' in jobPreferences) {
@@ -346,7 +368,7 @@ function sanitizeWorkerSettings(payload) {
       if (!Number.isFinite(budgetValue) || budgetValue < 0) {
         throw new ProfileInputError('Minimum expected budget must be a non-negative number.');
       }
-      nextSettings.jobPreferences.minimumBudget = budgetValue;
+      sanitized.jobPreferences.minimumBudget = budgetValue;
     }
   }
 
@@ -356,11 +378,12 @@ function sanitizeWorkerSettings(payload) {
       throw new ProfileInputError('Privacy settings must be an object.');
     }
     assertAllowedKeys(privacy, new Set(['profileVisibility']), 'privacy settings');
+    sanitized.privacy = {};
     if ('profileVisibility' in privacy) {
       if (!['public', 'private'].includes(privacy.profileVisibility)) {
         throw new ProfileInputError('Profile visibility must be public or private.');
       }
-      nextSettings.privacy.profileVisibility = privacy.profileVisibility;
+      sanitized.privacy.profileVisibility = privacy.profileVisibility;
     }
   }
 
@@ -370,15 +393,16 @@ function sanitizeWorkerSettings(payload) {
       throw new ProfileInputError('Appearance settings must be an object.');
     }
     assertAllowedKeys(appearance, new Set(['theme']), 'appearance settings');
+    sanitized.appearance = {};
     if ('theme' in appearance) {
       if (!['light', 'dark', 'system'].includes(appearance.theme)) {
         throw new ProfileInputError('Theme must be light, dark or system.');
       }
-      nextSettings.appearance.theme = appearance.theme;
+      sanitized.appearance.theme = appearance.theme;
     }
   }
 
-  return nextSettings;
+  return sanitized;
 }
 
 export const getMyWorkerProfile = async (req, res) => {
@@ -557,20 +581,22 @@ export const updateWorkerSettings = async (req, res) => {
     const sanitized = sanitizeWorkerSettings(req.body || {});
     const currentSettings = normalizeWorkerSettings(user.workerSettings || {});
     const merged = {
-      notifications: { ...currentSettings.notifications, ...sanitized.notifications },
-      jobPreferences: { ...currentSettings.jobPreferences, ...sanitized.jobPreferences },
-      privacy: { ...currentSettings.privacy, ...sanitized.privacy },
-      appearance: { ...currentSettings.appearance, ...sanitized.appearance },
+      notifications: { ...currentSettings.notifications, ...(sanitized.notifications || {}) },
+      jobPreferences: { ...currentSettings.jobPreferences, ...(sanitized.jobPreferences || {}) },
+      privacy: { ...currentSettings.privacy, ...(sanitized.privacy || {}) },
+      appearance: { ...currentSettings.appearance, ...(sanitized.appearance || {}) },
     };
 
     if (typeof req.body?.availability === 'boolean') {
       user.workerProfile = user.workerProfile || {};
       user.workerProfile.isAvailable = req.body.availability;
+      user.markModified('workerProfile');
     }
 
     user.workerSettings = merged;
+    user.markModified('workerSettings');
     await user.save();
-    return res.json({ ...buildSettingsPayload(user), message: 'Worker settings updated successfully.' });
+    return res.json({ ...buildSettingsPayload(user), message: 'Saved Successfully' });
   } catch (error) {
     if (error instanceof ProfileInputError) {
       return res.status(400).json({ message: error.message });
