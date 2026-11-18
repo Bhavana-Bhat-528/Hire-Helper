@@ -24,6 +24,7 @@ function providerFields({ includePortfolio = false } = {}) {
     'workerProfile.rateType': 1,
     'workerProfile.languages': 1,
     'workerProfile.isAvailable': 1,
+    'workerSettings.privacy.profileVisibility': 1,
     ...(includePortfolio ? { 'workerProfile.portfolio': 1 } : {}),
   };
 }
@@ -53,7 +54,14 @@ async function providerStats(providerIds) {
 
 export const getProviders = async (req, res) => {
   try {
-    const filter = { role: 'jobseeker' };
+    const filter = {
+      role: 'jobseeker',
+      'workerProfile.isAvailable': { $ne: false },
+      $or: [
+        { 'workerSettings.privacy.profileVisibility': { $ne: 'private' } },
+        { 'workerSettings.privacy.profileVisibility': { $exists: false } },
+      ],
+    };
     const clauses = [];
     if (typeof req.query.search === 'string' && req.query.search.trim()) {
       const search = new RegExp(escapeRegex(req.query.search.trim().slice(0, 100)), 'i');
@@ -121,6 +129,12 @@ export const getProviderById = async (req, res) => {
       .lean();
 
     if (!provider) {
+      return res.status(404).json({ message: 'Service provider not found.' });
+    }
+
+    const profileVisibility = provider.workerSettings?.privacy?.profileVisibility;
+    const isAvailable = provider.workerProfile?.isAvailable !== false;
+    if (profileVisibility === 'private' || !isAvailable) {
       return res.status(404).json({ message: 'Service provider not found.' });
     }
 

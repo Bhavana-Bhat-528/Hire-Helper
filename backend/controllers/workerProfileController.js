@@ -187,6 +187,224 @@ async function saveImage(file, folder, prefix) {
   };
 }
 
+const DEFAULT_WORKER_SETTINGS = {
+  notifications: {
+    directJobRequests: true,
+    applicationUpdates: true,
+    taskReminders: false,
+  },
+  jobPreferences: {
+    preferredCategories: [],
+    preferredLocations: [],
+    minimumBudget: 0,
+  },
+  privacy: {
+    profileVisibility: 'public',
+  },
+  appearance: {
+    theme: 'system',
+  },
+};
+
+const SETTINGS_CATEGORIES = [
+  'Plumbing',
+  'Electrical',
+  'Cleaning',
+  'Carpentry',
+  'Painting',
+  'Home Repair',
+  'Tutoring',
+  'Delivery',
+  'Design',
+  'Other',
+];
+
+function normalizeStringArray(value, maxItems = 20, maxLength = 80) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const unique = [];
+  const seen = new Set();
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed || trimmed.length > maxLength || seen.has(trimmed.toLowerCase())) continue;
+    unique.push(trimmed);
+    seen.add(trimmed.toLowerCase());
+    if (unique.length >= maxItems) break;
+  }
+  return unique;
+}
+
+function normalizeWorkerSettings(rawSettings = {}) {
+  const raw = rawSettings && typeof rawSettings.toObject === 'function'
+    ? rawSettings.toObject()
+    : (rawSettings && rawSettings._doc ? rawSettings._doc : rawSettings) || {};
+
+  const rawNotifications = raw.notifications && typeof raw.notifications.toObject === 'function'
+    ? raw.notifications.toObject()
+    : raw.notifications || {};
+
+  const rawJobPreferences = raw.jobPreferences && typeof raw.jobPreferences.toObject === 'function'
+    ? raw.jobPreferences.toObject()
+    : raw.jobPreferences || {};
+
+  const rawPrivacy = raw.privacy && typeof raw.privacy.toObject === 'function'
+    ? raw.privacy.toObject()
+    : raw.privacy || {};
+
+  const rawAppearance = raw.appearance && typeof raw.appearance.toObject === 'function'
+    ? raw.appearance.toObject()
+    : raw.appearance || {};
+
+  const notifications = {
+    ...DEFAULT_WORKER_SETTINGS.notifications,
+    ...rawNotifications,
+  };
+  const jobPreferences = {
+    ...DEFAULT_WORKER_SETTINGS.jobPreferences,
+    ...rawJobPreferences,
+  };
+  const privacy = {
+    ...DEFAULT_WORKER_SETTINGS.privacy,
+    ...rawPrivacy,
+  };
+  const appearance = {
+    ...DEFAULT_WORKER_SETTINGS.appearance,
+    ...rawAppearance,
+  };
+  return {
+    notifications: {
+      directJobRequests: Boolean(notifications.directJobRequests),
+      applicationUpdates: Boolean(notifications.applicationUpdates),
+      taskReminders: Boolean(notifications.taskReminders),
+    },
+    jobPreferences: {
+      preferredCategories: normalizeStringArray(jobPreferences.preferredCategories, 20, 80).filter((item) =>
+        SETTINGS_CATEGORIES.includes(item)
+      ),
+      preferredLocations: normalizeStringArray(jobPreferences.preferredLocations, 20, 120),
+      minimumBudget: Number.isFinite(Number(jobPreferences.minimumBudget)) && Number(jobPreferences.minimumBudget) >= 0
+        ? Number(jobPreferences.minimumBudget)
+        : 0,
+    },
+    privacy: {
+      profileVisibility: privacy.profileVisibility === 'private' ? 'private' : 'public',
+    },
+    appearance: {
+      theme: ['light', 'dark', 'system'].includes(appearance.theme) ? appearance.theme : 'system',
+    },
+  };
+}
+
+function buildSettingsPayload(user) {
+  return {
+    settings: normalizeWorkerSettings(user.workerSettings || {}),
+    availability: user.workerProfile?.isAvailable !== false,
+    account: {
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isVerified: Boolean(user.isVerified),
+    },
+  };
+}
+
+function sanitizeWorkerSettings(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new ProfileInputError('Worker settings must be sent as an object.');
+  }
+
+  const allowedTopLevel = new Set(['notifications', 'jobPreferences', 'privacy', 'appearance', 'availability']);
+  assertAllowedKeys(payload, allowedTopLevel, 'worker settings');
+
+  const sanitized = {};
+
+  if ('notifications' in payload) {
+    const notifications = payload.notifications;
+    if (!notifications || typeof notifications !== 'object' || Array.isArray(notifications)) {
+      throw new ProfileInputError('Notification settings must be an object.');
+    }
+    assertAllowedKeys(notifications, new Set(['directJobRequests', 'applicationUpdates', 'taskReminders']), 'notification settings');
+    sanitized.notifications = {};
+    const allowedNotifications = ['directJobRequests', 'applicationUpdates', 'taskReminders'];
+    for (const key of allowedNotifications) {
+      if (key in notifications) {
+        if (typeof notifications[key] !== 'boolean') {
+          throw new ProfileInputError(`${key} must be true or false.`);
+        }
+        sanitized.notifications[key] = notifications[key];
+      }
+    }
+  }
+
+  if ('jobPreferences' in payload) {
+    const jobPreferences = payload.jobPreferences;
+    if (!jobPreferences || typeof jobPreferences !== 'object' || Array.isArray(jobPreferences)) {
+      throw new ProfileInputError('Job preferences must be an object.');
+    }
+    assertAllowedKeys(jobPreferences, new Set(['preferredCategories', 'preferredLocations', 'minimumBudget']), 'job preferences');
+    sanitized.jobPreferences = {};
+
+    if ('preferredCategories' in jobPreferences) {
+      if (!Array.isArray(jobPreferences.preferredCategories)) {
+        throw new ProfileInputError('Preferred categories must be a list.');
+      }
+      const categories = normalizeStringArray(jobPreferences.preferredCategories, 20, 80).filter((item) =>
+        SETTINGS_CATEGORIES.includes(item)
+      );
+      sanitized.jobPreferences.preferredCategories = categories;
+    }
+
+    if ('preferredLocations' in jobPreferences) {
+      if (!Array.isArray(jobPreferences.preferredLocations)) {
+        throw new ProfileInputError('Preferred locations must be a list.');
+      }
+      sanitized.jobPreferences.preferredLocations = normalizeStringArray(jobPreferences.preferredLocations, 20, 120);
+    }
+
+    if ('minimumBudget' in jobPreferences) {
+      const budgetValue = Number(jobPreferences.minimumBudget);
+      if (!Number.isFinite(budgetValue) || budgetValue < 0) {
+        throw new ProfileInputError('Minimum expected budget must be a non-negative number.');
+      }
+      sanitized.jobPreferences.minimumBudget = budgetValue;
+    }
+  }
+
+  if ('privacy' in payload) {
+    const privacy = payload.privacy;
+    if (!privacy || typeof privacy !== 'object' || Array.isArray(privacy)) {
+      throw new ProfileInputError('Privacy settings must be an object.');
+    }
+    assertAllowedKeys(privacy, new Set(['profileVisibility']), 'privacy settings');
+    sanitized.privacy = {};
+    if ('profileVisibility' in privacy) {
+      if (!['public', 'private'].includes(privacy.profileVisibility)) {
+        throw new ProfileInputError('Profile visibility must be public or private.');
+      }
+      sanitized.privacy.profileVisibility = privacy.profileVisibility;
+    }
+  }
+
+  if ('appearance' in payload) {
+    const appearance = payload.appearance;
+    if (!appearance || typeof appearance !== 'object' || Array.isArray(appearance)) {
+      throw new ProfileInputError('Appearance settings must be an object.');
+    }
+    assertAllowedKeys(appearance, new Set(['theme']), 'appearance settings');
+    sanitized.appearance = {};
+    if ('theme' in appearance) {
+      if (!['light', 'dark', 'system'].includes(appearance.theme)) {
+        throw new ProfileInputError('Theme must be light, dark or system.');
+      }
+      sanitized.appearance.theme = appearance.theme;
+    }
+  }
+
+  return sanitized;
+}
+
 export const getMyWorkerProfile = async (req, res) => {
   try {
     const user = await requireWorker(req, res);
@@ -341,5 +559,52 @@ export const removeWorkerPortfolioImage = async (req, res) => {
   } catch (error) {
     console.error('Error removing worker portfolio image:', error);
     return res.status(500).json({ message: 'Server error while removing portfolio image.' });
+  }
+};
+
+export const getWorkerSettings = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+    return res.json(buildSettingsPayload(user));
+  } catch (error) {
+    console.error('Error fetching worker settings:', error);
+    return res.status(500).json({ message: 'Server error while fetching worker settings.' });
+  }
+};
+
+export const updateWorkerSettings = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+
+    const sanitized = sanitizeWorkerSettings(req.body || {});
+    const currentSettings = normalizeWorkerSettings(user.workerSettings || {});
+    const merged = {
+      notifications: { ...currentSettings.notifications, ...(sanitized.notifications || {}) },
+      jobPreferences: { ...currentSettings.jobPreferences, ...(sanitized.jobPreferences || {}) },
+      privacy: { ...currentSettings.privacy, ...(sanitized.privacy || {}) },
+      appearance: { ...currentSettings.appearance, ...(sanitized.appearance || {}) },
+    };
+
+    if (typeof req.body?.availability === 'boolean') {
+      user.workerProfile = user.workerProfile || {};
+      user.workerProfile.isAvailable = req.body.availability;
+      user.markModified('workerProfile');
+    }
+
+    user.workerSettings = merged;
+    user.markModified('workerSettings');
+    await user.save();
+    return res.json({ ...buildSettingsPayload(user), message: 'Saved Successfully' });
+  } catch (error) {
+    if (error instanceof ProfileInputError) {
+      return res.status(400).json({ message: error.message });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error('Error updating worker settings:', error);
+    return res.status(500).json({ message: 'Server error while updating worker settings.' });
   }
 };

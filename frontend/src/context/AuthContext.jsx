@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api, { clearStoredAuth, getStoredAuth, setStoredAuth } from '../utils/api.js';
+import { connectSocket, disconnectSocket } from '../utils/socket.js';
 
 const AuthContext = createContext(null);
 
@@ -48,7 +49,27 @@ export function AuthProvider({ children }) {
   }, [fetchCurrentUser]);
 
   useEffect(() => {
+    if (!user) {
+      disconnectSocket();
+      return;
+    }
+
+    const socket = connectSocket();
+    if (!socket) return;
+
+    const handleSocketEvent = (event) => {
+      window.dispatchEvent(new CustomEvent('hire-helper:sync', { detail: event }));
+    };
+
+    socket.onAny(handleSocketEvent);
+    return () => {
+      socket.offAny(handleSocketEvent);
+    };
+  }, [user]);
+
+  useEffect(() => {
     const handleExpiredSession = () => {
+      disconnectSocket();
       setUser(null);
       setStats(null);
       setIsLoading(false);
@@ -67,10 +88,12 @@ export function AuthProvider({ children }) {
     setStats(null);
     setError(null);
     setIsLoading(false);
+    connectSocket();
     return data.user;
   };
 
   const logout = () => {
+    disconnectSocket();
     clearStoredAuth();
     setUser(null);
     setStats(null);

@@ -3,6 +3,7 @@ import Request from '../models/Request.js';
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import mongoose from 'mongoose';
+import { emitToUser } from '../socket.js';
 
 const ALLOWED_CATEGORIES = [
   'Plumbing',
@@ -112,12 +113,23 @@ export const createTask = async (req, res) => {
         requestType: 'direct_invitation',
       });
 
-      await Notification.create({
+      const notification = await Notification.create({
         user: provider._id,
         relatedTask: savedTask._id,
         relatedRequest: pendingRequest._id,
         type: 'REQUEST_RECEIVED',
         message: `${req.user.name} has requested you for the task: "${savedTask.title}".`,
+      });
+
+      emitToUser(provider._id.toString(), 'notification:new', {
+        notification,
+        type: 'REQUEST_RECEIVED',
+        taskId: savedTask._id.toString(),
+        requestId: pendingRequest._id.toString(),
+      });
+      emitToUser(provider._id.toString(), 'request:created', {
+        requestId: pendingRequest._id.toString(),
+        taskId: savedTask._id.toString(),
       });
     }
 
@@ -207,12 +219,23 @@ export const requestProviderForTask = async (req, res) => {
     }
 
     // Notify provider in their account
-    await Notification.create({
+    const notification = await Notification.create({
       user: provider._id,
       relatedTask: task._id,
       relatedRequest: request._id,
       type: 'REQUEST_RECEIVED',
       message: `${req.user.name} has requested you for the task: "${task.title}".`,
+    });
+
+    emitToUser(provider._id.toString(), 'notification:new', {
+      notification,
+      type: 'REQUEST_RECEIVED',
+      taskId: task._id.toString(),
+      requestId: request._id.toString(),
+    });
+    emitToUser(provider._id.toString(), 'request:created', {
+      requestId: request._id.toString(),
+      taskId: task._id.toString(),
     });
 
     const updatedTask = await Task.findById(task._id)

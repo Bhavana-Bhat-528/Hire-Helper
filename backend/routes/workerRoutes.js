@@ -14,9 +14,11 @@ import { uploadProfileImage } from '../middleware/profileImageUpload.js';
 import {
   addWorkerPortfolioImage,
   getMyWorkerProfile,
+  getWorkerSettings,
   removeWorkerAvatar,
   removeWorkerPortfolioImage,
   updateMyWorkerProfile,
+  updateWorkerSettings,
   uploadWorkerAvatar,
 } from '../controllers/workerProfileController.js';
 
@@ -31,6 +33,8 @@ router.use(protect);
 // Authenticated worker profile
 router.get('/profile', getMyWorkerProfile);
 router.patch('/profile', updateMyWorkerProfile);
+router.get('/settings', getWorkerSettings);
+router.patch('/settings', updateWorkerSettings);
 router.post('/profile/avatar', uploadProfileImage, uploadWorkerAvatar);
 router.delete('/profile/avatar', removeWorkerAvatar);
 router.post('/profile/portfolio', uploadProfileImage, addWorkerPortfolioImage);

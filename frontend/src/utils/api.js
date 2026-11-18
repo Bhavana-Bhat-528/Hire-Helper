@@ -1,9 +1,35 @@
 const API_BASE = '/api';
 
+const AUTH_STORAGE_KEYS = {
+  user: 'hire_helper_user',
+  token: 'hire_helper_token',
+  activeUserId: 'hire_helper_active_user_id',
+};
+
+function readSessionValue(key) {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeSessionValue(key, value) {
+  try {
+    if (value === null || value === undefined) {
+      window.sessionStorage.removeItem(key);
+      return;
+    }
+    window.sessionStorage.setItem(key, value);
+  } catch (error) {
+    console.error('Error writing session auth value:', error);
+  }
+}
+
 export const getStoredAuth = () => {
   try {
-    const userStr = localStorage.getItem('hire_helper_user');
-    const token = localStorage.getItem('hire_helper_token');
+    const userStr = readSessionValue(AUTH_STORAGE_KEYS.user);
+    const token = readSessionValue(AUTH_STORAGE_KEYS.token);
     const user = userStr ? JSON.parse(userStr) : null;
     return { user, token };
   } catch (error) {
@@ -14,9 +40,9 @@ export const getStoredAuth = () => {
 
 export const clearStoredAuth = () => {
   try {
-    localStorage.removeItem('hire_helper_user');
-    localStorage.removeItem('hire_helper_active_user_id');
-    localStorage.removeItem('hire_helper_token');
+    window.sessionStorage.removeItem(AUTH_STORAGE_KEYS.user);
+    window.sessionStorage.removeItem(AUTH_STORAGE_KEYS.activeUserId);
+    window.sessionStorage.removeItem(AUTH_STORAGE_KEYS.token);
   } catch (error) {
     console.error('Error clearing stored auth:', error);
   }
@@ -29,13 +55,13 @@ export const setStoredAuth = (user, token) => {
       return;
     }
 
-    localStorage.setItem('hire_helper_user', JSON.stringify(user));
-    localStorage.setItem('hire_helper_active_user_id', user._id || user.id);
+    writeSessionValue(AUTH_STORAGE_KEYS.user, JSON.stringify(user));
+    writeSessionValue(AUTH_STORAGE_KEYS.activeUserId, user._id || user.id || '');
     if (token !== undefined) {
       if (token) {
-        localStorage.setItem('hire_helper_token', token);
+        writeSessionValue(AUTH_STORAGE_KEYS.token, token);
       } else {
-        localStorage.removeItem('hire_helper_token');
+        writeSessionValue(AUTH_STORAGE_KEYS.token, null);
       }
     }
   } catch (error) {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import './Settings.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
@@ -7,15 +7,26 @@ import Avatar from '../components/common/Avatar/Avatar.jsx';
 import Toggle from '../components/common/Toggle/Toggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
+import { getFormDraft, saveFormDraft, clearFormDraft, isFormDirty } from '../utils/formDrafts.js';
 
 export default function Settings({ showToast }) {
   const { user, updateUserProfile, refreshUser } = useAuth();
+  const userId = user?._id || user?.id || '';
   const fileInputRef = useRef(null);
 
-  const [formData, setFormData] = useState({
+  const savedData = useMemo(() => ({
     name: user?.name || '',
     phone: user?.phone || '',
     avatarUrl: user?.avatarUrl || '',
+  }), [user?.name, user?.phone, user?.avatarUrl]);
+
+  const [formData, setFormData] = useState(() => {
+    const draft = getFormDraft(user?._id || user?.id, 'requester_profile');
+    return draft || {
+      name: user?.name || '',
+      phone: user?.phone || '',
+      avatarUrl: user?.avatarUrl || '',
+    };
   });
 
   const [notifPreferences, setNotifPreferences] = useState({
@@ -33,15 +44,30 @@ export default function Settings({ showToast }) {
   const [uploadProvider, setUploadProvider] = useState(null);
   const [showCustomUrl, setShowCustomUrl] = useState(false);
 
+  const isDirty = useMemo(() => isFormDirty(formData, savedData), [formData, savedData]);
+
+  // When user is initially loaded or changes, initialize formData only if no draft exists
   useEffect(() => {
     if (user) {
-      setFormData({
-        name: user.name || '',
-        phone: user.phone || '',
-        avatarUrl: user.avatarUrl || '',
-      });
+      const draft = getFormDraft(userId, 'requester_profile');
+      if (draft) {
+        setFormData(draft);
+      } else if (!isDirty) {
+        setFormData(savedData);
+      }
     }
-  }, [user]);
+  }, [user, userId, savedData]);
+
+  // Persist draft to sessionStorage when form is dirty
+  useEffect(() => {
+    if (userId) {
+      if (isDirty) {
+        saveFormDraft(userId, 'requester_profile', formData);
+      } else {
+        clearFormDraft(userId, 'requester_profile');
+      }
+    }
+  }, [formData, isDirty, userId]);
 
   const initials = formData.name
     ? formData.name
@@ -112,6 +138,12 @@ export default function Settings({ showToast }) {
     }
   };
 
+  const handleDiscard = () => {
+    setFormData(savedData);
+    clearFormDraft(userId, 'requester_profile');
+    setError(null);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -128,6 +160,7 @@ export default function Settings({ showToast }) {
         phone: formData.phone.trim() || undefined,
         avatarUrl: formData.avatarUrl.trim(),
       });
+      clearFormDraft(userId, 'requester_profile');
       if (refreshUser) await refreshUser();
       showToast('Profile information successfully saved to server!');
     } catch (err) {
@@ -275,7 +308,12 @@ export default function Settings({ showToast }) {
           />
 
           <div className="settings-footer">
-            <Button type="submit" variant="primary" disabled={saving}>
+            {isDirty && (
+              <Button type="button" variant="outline" onClick={handleDiscard} disabled={saving}>
+                Discard Changes
+              </Button>
+            )}
+            <Button type="submit" variant="primary" disabled={saving || !isDirty}>
               {saving ? 'Saving...' : 'Save Profile Changes'}
             </Button>
           </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
+import { getFormDraft, saveFormDraft, clearFormDraft, isFormDirty } from '../../utils/formDrafts.js';
 import './WorkerProfile.css';
 
 const SKILLS = ['Plumbing', 'Electrical', 'Cleaning', 'Tutoring', 'Delivery', 'Design', 'Other'];
@@ -188,13 +189,24 @@ export default function WorkerProfile() {
   const profile = useMemo(() => normalizedProfile(user), [user]);
   const stats = profileData?.stats || { completedJobs: 0, activeJobs: 0 };
 
+  const userId = user?._id || user?.id || '';
+  const baseDraft = useMemo(() => (user ? makeDraft(user) : null), [user]);
+  const isDirty = useMemo(() => isFormDirty(draft, baseDraft), [draft, baseDraft]);
+
   const loadProfile = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const data = await api.get('/worker/profile');
       setProfileData(data);
-      setDraft(makeDraft(data.user));
+      const currentUserId = data.user?._id || data.user?.id || '';
+      const existingDraft = getFormDraft(currentUserId, 'worker_profile');
+      if (existingDraft) {
+        setDraft(existingDraft);
+        setEditing(true);
+      } else {
+        setDraft(makeDraft(data.user));
+      }
       syncUser(data.user);
     } catch (requestError) {
       setError(requestError.message || 'Unable to load your worker profile.');
@@ -206,6 +218,17 @@ export default function WorkerProfile() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  // Persist draft to sessionStorage when editing
+  useEffect(() => {
+    if (userId && editing && draft) {
+      if (isDirty) {
+        saveFormDraft(userId, 'worker_profile', draft);
+      } else {
+        clearFormDraft(userId, 'worker_profile');
+      }
+    }
+  }, [draft, editing, isDirty, userId]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -260,6 +283,7 @@ export default function WorkerProfile() {
           isAvailable: draft.isAvailable,
         },
       });
+      clearFormDraft(userId, 'worker_profile');
       applyProfileResponse(data);
       setEditing(false);
     } catch (requestError) {
@@ -270,6 +294,7 @@ export default function WorkerProfile() {
   };
 
   const cancelEdit = () => {
+    clearFormDraft(userId, 'worker_profile');
     setDraft(makeDraft(user));
     setSkillToAdd('');
     setEditing(false);

@@ -4,6 +4,7 @@ import Request from '../models/Request.js';
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import crypto from 'crypto';
+import { emitToUser } from '../socket.js';
 
 function dateKeyInTimeZone(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -388,7 +389,7 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
 
   let notificationWarning = consistencyWarning;
   try {
-    await ensureActionNotification({
+    const requesterNotification = await ensureActionNotification({
       user: task.postedBy,
       task: task._id,
       request: request._id,
@@ -396,7 +397,7 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
       message: `${workerName} accepted your request for ${task.title}.`,
       session,
     });
-    await ensureActionNotification({
+    const workerNotification = await ensureActionNotification({
       user: worker,
       task: task._id,
       request: request._id,
@@ -405,6 +406,10 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
       session,
     });
     await notifyClosedInvitations(otherInvitations, task, session);
+    emitToUser(task.postedBy.toString(), 'notification:new', { notification: requesterNotification, type: 'REQUEST_ACCEPTED', taskId: task._id.toString(), requestId: request._id.toString() });
+    emitToUser(worker.toString(), 'notification:new', { notification: workerNotification, type: 'REQUEST_ACCEPTED', taskId: task._id.toString(), requestId: request._id.toString() });
+    emitToUser(task.postedBy.toString(), 'request:updated', { requestId: request._id.toString(), taskId: task._id.toString(), status: 'accepted' });
+    emitToUser(worker.toString(), 'request:updated', { requestId: request._id.toString(), taskId: task._id.toString(), status: 'accepted' });
   } catch (error) {
     if (session) throw error;
     notificationWarning = true;
@@ -454,12 +459,28 @@ async function declineDirectInvitation({ requestId, worker, workerName, message 
 
   let notificationWarning = false;
   try {
-    await ensureActionNotification({
+    const requesterNotification = await ensureActionNotification({
       user: request.task.postedBy,
       task: request.task._id,
       request: request._id,
       type: 'REQUEST_REJECTED',
       message: `${workerName} declined your request for "${request.task.title}".${message ? ` Message: ${message}` : ''}`,
+    });
+    emitToUser(request.task.postedBy.toString(), 'notification:new', {
+      notification: requesterNotification,
+      type: 'REQUEST_REJECTED',
+      taskId: request.task._id.toString(),
+      requestId: request._id.toString(),
+    });
+    emitToUser(worker.toString(), 'request:updated', {
+      requestId: request._id.toString(),
+      taskId: request.task._id.toString(),
+      status: 'rejected',
+    });
+    emitToUser(request.task.postedBy.toString(), 'request:updated', {
+      requestId: request._id.toString(),
+      taskId: request.task._id.toString(),
+      status: 'rejected',
     });
   } catch (error) {
     notificationWarning = true;
@@ -913,12 +934,24 @@ export const applyForJob = async (req, res) => {
 
     // Notify requester
     const priceDisplay = `\u20b9${price.toLocaleString('en-IN')}`;
-    await Notification.create({
+    const notification = await Notification.create({
       user: task.postedBy._id,
       relatedTask: task._id,
       relatedRequest: application._id,
       type: 'REQUEST_RECEIVED',
       message: `${worker.name} submitted an offer of ${priceDisplay} for "${task.title}".`,
+    });
+
+    emitToUser(task.postedBy._id.toString(), 'notification:new', {
+      notification,
+      type: 'REQUEST_RECEIVED',
+      taskId: task._id.toString(),
+      requestId: application._id.toString(),
+    });
+    emitToUser(task.postedBy._id.toString(), 'application:created', {
+      requestId: application._id.toString(),
+      taskId: task._id.toString(),
+      applicantId: worker._id.toString(),
     });
 
     return res.status(201).json({
