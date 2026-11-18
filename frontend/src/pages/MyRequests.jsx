@@ -7,6 +7,7 @@ import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
+import { formatINR } from '../utils/currency.js';
 
 const STATUS_FILTERS = ['All', 'Open', 'In Progress', 'Completed', 'Closed'];
 
@@ -19,6 +20,7 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
   const [error, setError] = useState(null);
   const [actionInProgress, setActionInProgress] = useState(null);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [confirmModal, setConfirmModal] = useState(null); // { type: 'accept'|'reject', task, application }
 
   const loadTasks = useCallback(async () => {
     try {
@@ -53,6 +55,42 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
       alert(`Status update failed: ${err.message}`);
     } finally {
       setActionInProgress(null);
+    }
+  };
+
+  const handleAcceptApplication = async (task, application) => {
+    const taskId = task._id || task.id;
+    const appId = application._id || application.id;
+    try {
+      setActionInProgress(`app-${appId}`);
+      const res = await api.post(`/tasks/${taskId}/applications/${appId}/accept`);
+      if (res && res.success) {
+        showToast(res.message || `Assigned ${application.applicant?.name || 'provider'} to this task!`);
+        await loadTasks();
+      }
+    } catch (err) {
+      alert(`Could not accept application: ${err.message}`);
+    } finally {
+      setActionInProgress(null);
+      setConfirmModal(null);
+    }
+  };
+
+  const handleRejectApplication = async (task, application) => {
+    const taskId = task._id || task.id;
+    const appId = application._id || application.id;
+    try {
+      setActionInProgress(`app-${appId}`);
+      const res = await api.post(`/tasks/${taskId}/applications/${appId}/reject`);
+      if (res && res.success) {
+        showToast(res.message || 'Application declined.');
+        await loadTasks();
+      }
+    } catch (err) {
+      alert(`Could not reject application: ${err.message}`);
+    } finally {
+      setActionInProgress(null);
+      setConfirmModal(null);
     }
   };
 
@@ -166,7 +204,7 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                 <div className="request-details-bar">
                   <div className="detail-item">
                     <span>Budget:</span>
-                    <strong>${task.budget}</strong>
+                    <strong>{formatINR(task.budget)}</strong>
                   </div>
                   <div className="detail-item">
                     <span>Deadline:</span>
@@ -207,68 +245,118 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                   </div>
                 ) : hasApplicants ? (
                   /* Display All Active Provider Requests & Applications */
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     {task.applicants.map((app) => {
                       const prov = app.applicant;
                       if (!prov) return null;
                       const provId = prov._id || prov.id;
+                      const appId = app._id || app.id;
                       const provInitials = prov.name ? prov.name.slice(0, 2).toUpperCase() : 'SP';
                       const requestKind = app.requestType === 'direct_invitation'
                         ? 'Direct invitation'
                         : 'Public job application';
+                      const isPending = app.status === 'pending';
+                      const isProcessingThis = actionInProgress === `app-${appId}`;
 
                       let statusMessage = '';
                       if (app.status === 'pending') {
-                        statusMessage = `Waiting for ${prov.name} to respond.`;
+                        if (app.requestType === 'direct_invitation') {
+                          statusMessage = `Waiting for ${prov.name} to respond to your request.`;
+                        } else {
+                          statusMessage = app.coverMessage
+                            ? `Application: "${app.coverMessage}"`
+                            : `Submitted an application to work on this task.`;
+                        }
                       } else if (app.status === 'accepted') {
                         statusMessage = `${prov.name} accepted your request.`;
                       } else if (app.status === 'rejected') {
-                        statusMessage = `${prov.name} declined the request.`;
+                        statusMessage = app.requestType === 'direct_invitation'
+                          ? `${prov.name} declined the request.`
+                          : 'Application declined.';
                       }
 
                       return (
                         <div
-                          key={app._id || app.id}
+                          key={appId}
                           style={{
-                            background: app.status === 'pending' ? 'var(--marigold-soft)' : '#FAF8F4',
+                            background: isPending ? 'var(--marigold-soft)' : '#FAF8F4',
                             border: '1px solid var(--line)',
                             borderRadius: '10px',
                             padding: '14px 18px',
                             display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            flexWrap: 'wrap',
+                            flexDirection: 'column',
                             gap: '12px',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <Avatar initials={provInitials} src={prov.avatarUrl} size={38} />
-                            <div>
-                              <div style={{ fontWeight: 600, fontSize: '14px' }}>
-                                Provider: {prov.name}
-                              </div>
-                              <div style={{ fontSize: '12px', color: 'var(--ink-soft)' }}>
-                                {requestKind}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: '12px',
-                                  color: app.status === 'pending' ? '#8A5A0A' : 'var(--ink-soft)',
-                                  fontWeight: app.status === 'pending' ? 600 : 400,
-                                }}
-                              >
-                                {statusMessage}
-                              </div>
-                              {app.responseMessage && (
-                                <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginTop: '3px' }}>
-                                  {app.responseMessage}
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: '12px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                              <Avatar initials={provInitials} src={prov.avatarUrl} size={40} />
+                              <div>
+                                <div style={{ fontWeight: 600, fontSize: '15px' }}>
+                                  Provider: {prov.name}
                                 </div>
+                                <div style={{ fontSize: '12px', color: 'var(--ink-soft)' }}>
+                                  {requestKind}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: '12px',
+                                    color: isPending ? '#8A5A0A' : 'var(--ink-soft)',
+                                    fontWeight: isPending ? 600 : 400,
+                                    marginTop: '2px',
+                                  }}
+                                >
+                                  {statusMessage}
+                                </div>
+                                {app.responseMessage && (
+                                  <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginTop: '3px' }}>
+                                    Response note: {app.responseMessage}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              {app.proposedPrice !== undefined && app.proposedPrice !== null && (
+                                <span
+                                  style={{
+                                    fontFamily: 'IBM Plex Mono, monospace',
+                                    fontWeight: 700,
+                                    fontSize: '14px',
+                                    color: 'var(--teal-dark)',
+                                    background: '#fff',
+                                    padding: '4px 8px',
+                                    borderRadius: '6px',
+                                    border: '1px solid var(--line)',
+                                  }}
+                                >
+                                  Offer: {formatINR(app.proposedPrice)}
+                                </span>
                               )}
+                              <Badge status={app.status} />
                             </div>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <Badge status={app.status} />
+                          {/* Action Buttons */}
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'flex-end',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: '8px',
+                              paddingTop: '4px',
+                              borderTop: '1px solid rgba(0,0,0,0.05)',
+                            }}
+                          >
                             {onViewProviderProfile && (
                               <Button
                                 variant="outline"
@@ -277,6 +365,39 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
                               >
                                 View Profile
                               </Button>
+                            )}
+
+                            {isPending && task.status === 'Open' && !task.assignedTo && (
+                              <>
+                                <Button
+                                  variant="danger-outline"
+                                  size="sm"
+                                  disabled={Boolean(actionInProgress)}
+                                  onClick={() =>
+                                    setConfirmModal({
+                                      type: 'reject',
+                                      task,
+                                      application: app,
+                                    })
+                                  }
+                                >
+                                  {isProcessingThis ? 'Processing...' : 'Reject Application'}
+                                </Button>
+                                <Button
+                                  variant="accent"
+                                  size="sm"
+                                  disabled={Boolean(actionInProgress)}
+                                  onClick={() =>
+                                    setConfirmModal({
+                                      type: 'accept',
+                                      task,
+                                      application: app,
+                                    })
+                                  }
+                                >
+                                  {isProcessingThis ? 'Processing...' : '✓ Accept Application'}
+                                </Button>
+                              </>
                             )}
                           </div>
                         </div>
@@ -365,6 +486,97 @@ export default function MyRequests({ onNavigate, showToast, onViewProviderProfil
             </button>
             <img src={selectedPhoto} alt="Full Task View" className="lightbox-full-img" />
           </div>
+        </div>
+      )}
+
+      {/* Confirmation Dialog Modal for Accept / Reject */}
+      {confirmModal && (
+        <div className="photo-lightbox-backdrop" onClick={() => setConfirmModal(null)}>
+          <Card
+            className="confirmation-dialog-modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '480px',
+              width: '90%',
+              padding: '24px',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+              borderRadius: '12px',
+              animation: 'fadeIn 0.2s ease',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  background: confirmModal.type === 'accept' ? 'rgba(14, 92, 86, 0.12)' : 'rgba(217, 83, 79, 0.12)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '20px',
+                }}
+              >
+                {confirmModal.type === 'accept' ? '🤝' : '⚠️'}
+              </div>
+              <h3 style={{ margin: 0, fontSize: '18px' }}>
+                {confirmModal.type === 'accept'
+                  ? 'Accept Service Provider Application?'
+                  : 'Decline Service Provider Application?'}
+              </h3>
+            </div>
+
+            <p style={{ fontSize: '14px', color: 'var(--ink-soft)', lineHeight: '1.5', margin: '0 0 16px' }}>
+              {confirmModal.type === 'accept' ? (
+                <>
+                  Are you sure you want to assign{' '}
+                  <strong>{confirmModal.application.applicant?.name}</strong> to{' '}
+                  <em>"{confirmModal.task.title}"</em>?
+                  <br />
+                  <br />
+                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)' }}>
+                    ℹ️ Accepting this provider will automatically update the task to "In Progress" and decline any other pending applications.
+                  </span>
+                </>
+              ) : (
+                <>
+                  Are you sure you want to decline the application from{' '}
+                  <strong>{confirmModal.application.applicant?.name}</strong> for{' '}
+                  <em>"{confirmModal.task.title}"</em>?
+                </>
+              )}
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={Boolean(actionInProgress)}
+                onClick={() => setConfirmModal(null)}
+              >
+                Cancel
+              </Button>
+              {confirmModal.type === 'accept' ? (
+                <Button
+                  variant="accent"
+                  size="sm"
+                  disabled={Boolean(actionInProgress)}
+                  onClick={() => handleAcceptApplication(confirmModal.task, confirmModal.application)}
+                >
+                  {actionInProgress ? 'Accepting...' : 'Yes, Accept Application'}
+                </Button>
+              ) : (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={Boolean(actionInProgress)}
+                  onClick={() => handleRejectApplication(confirmModal.task, confirmModal.application)}
+                >
+                  {actionInProgress ? 'Declining...' : 'Yes, Decline Application'}
+                </Button>
+              )}
+            </div>
+          </Card>
         </div>
       )}
     </div>

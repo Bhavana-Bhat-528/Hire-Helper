@@ -373,3 +373,179 @@ export const updateTaskStatus = async (req, res) => {
     res.status(500).json({ message: 'Server error while updating status' });
   }
 };
+
+// Accept a service provider's application for a task
+export const acceptTaskApplication = async (req, res) => {
+  try {
+    const { taskId, requestId } = req.params;
+
+    if (!mongoose.isValidObjectId(taskId) || !mongoose.isValidObjectId(requestId)) {
+      return res.status(400).json({ message: 'Valid task ID and request ID are required.' });
+    }
+
+    const task = await Task.findOne({ _id: taskId, postedBy: req.user._id });
+    if (!task) {
+      return res.status(404).json({ message: 'Task not found or unauthorized.' });
+    }
+
+    if (task.status !== 'Open') {
+      return res.status(400).json({
+        message: `Cannot accept application. Task is currently ${task.status}.`,
+      });
+    }
+
+    if (task.assignedTo) {
+      return res.status(400).json({
+        message: 'This task has already been assigned to another provider.',
+      });
+    }
+
+    const application = await Request.findOne({ _id: requestId, task: task._id });
+    if (!application) {
+      return res.status(404).json({ message: 'Application request not found for this task.' });
+    }
+
+    if (application.status === 'accepted') {
+      return res.status(400).json({ message: 'This application is already accepted.' });
+    }
+
+    // 1. Mark this application as accepted
+    application.status = 'accepted';
+    application.respondedAt = new Date();
+    await application.save();
+
+    // 2. Assign the provider to the task and transition task status to 'In Progress'
+    task.assignedTo = application.applicant;
+    task.status = 'In Progress';
+    await task.save();
+
+    // 3. Automatically reject any other pending applications for this task
+    await Request.updateMany(
+      {
+        task: task._id,
+        _id: { $ne: application._id },
+        status: 'pending',
+      },
+      {
+        $set: {
+          status: 'rejected',
+          respondedAt: new Date(),
+        },
+      }
+    );
+
+    // 4. Notify the accepted provider
+    const acceptNotification = await Notification.create({
+      user: application.applicant,
+      relatedTask: task._id,
+      relatedRequest: application._id,
+      type: 'REQUEST_ACCEPTED',
+      message: `Congratulations! ${req.user.name} accepted your application for "${task.title}".`,
+    });
+
+    try {
+      const { emitToUser } = await import('../socket.js');
+      emitToUser(application.applicant.toString(), 'notification:new', {
+        notification: acceptNotification,
+        type: 'REQUEST_ACCEPTED',
+        taskId: task._id.toString(),
+        requestId: application._id.toString(),
+      });
+    } catch {
+      // quiet if socket emission fails
+    }
+
+    // 5. Return updated task with populated applicants and assigned provider
+    const updatedTask = await Task.findById(task._id)
+      .populate('postedBy', 'name email phone avatarUrl')
+      .populate('assignedTo', 'name email phone avatarUrl')
+      .populate({
+        path: 'applicants',
+        populate: {
+          path: 'applicant',
+          select: 'name email phone avatarUrl role',
+        },
+      });
+
+    res.json({
+      success: true,
+      message: 'Application accepted successfully! The provider is now assigned to your task.',
+      task: updatedTask,
+      application,
+    });
+  } catch (error) {
+    console.error('Error accepting application:', error);
+    res.status(500).json({ message: error.message || 'Server error while accepting application' });
+  }
+};
+
+// Reject a service provider's application for a task
+export const rejectTaskApplication = async (req, res) => {
+  try {
+    const { taskId, requestId } = req.params;
+
+    if (!mongoose.isValidObjectId(taskId) || !mongoose.isValidObjectId(requestId)) {
+      return res.status(400).json({ message: 'Valid task ID and request ID are required.' });
+    }
+
+    const task = await Task.findOne({ _id: taskId, postedBy: req.user._id });
+    if (!task) {
+      return res.status(404).json({ message: 'Task not found or unauthorized.' });
+    }
+
+    const application = await Request.findOne({ _id: requestId, task: task._id });
+    if (!application) {
+      return res.status(404).json({ message: 'Application request not found for this task.' });
+    }
+
+    if (application.status === 'rejected') {
+      return res.status(400).json({ message: 'This application has already been rejected.' });
+    }
+
+    application.status = 'rejected';
+    application.respondedAt = new Date();
+    await application.save();
+
+    // Notify the provider
+    const rejectNotification = await Notification.create({
+      user: application.applicant,
+      relatedTask: task._id,
+      relatedRequest: application._id,
+      type: 'REQUEST_REJECTED',
+      message: `Your application for "${task.title}" was declined by the requester.`,
+    });
+
+    try {
+      const { emitToUser } = await import('../socket.js');
+      emitToUser(application.applicant.toString(), 'notification:new', {
+        notification: rejectNotification,
+        type: 'REQUEST_REJECTED',
+        taskId: task._id.toString(),
+        requestId: application._id.toString(),
+      });
+    } catch {
+      // quiet if socket emission fails
+    }
+
+    const updatedTask = await Task.findById(task._id)
+      .populate('postedBy', 'name email phone avatarUrl')
+      .populate('assignedTo', 'name email phone avatarUrl')
+      .populate({
+        path: 'applicants',
+        populate: {
+          path: 'applicant',
+          select: 'name email phone avatarUrl role',
+        },
+      });
+
+    res.json({
+      success: true,
+      message: 'Application declined successfully.',
+      task: updatedTask,
+      application,
+    });
+  } catch (error) {
+    console.error('Error rejecting application:', error);
+    res.status(500).json({ message: error.message || 'Server error while rejecting application' });
+  }
+};

@@ -5,6 +5,7 @@ import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import Input from '../components/common/Input/Input.jsx';
 import api from '../utils/api.js';
+import { formatINR } from '../utils/currency.js';
 
 export default function ProviderProfile({
   providerId,
@@ -278,7 +279,7 @@ export default function ProviderProfile({
                 >
                   {openTasks.map((t) => (
                     <option key={t._id || t.id} value={t._id || t.id}>
-                      {t.title} ({t.category} - ${t.budget})
+                      {t.title} ({t.category} - {formatINR(t.budget)})
                     </option>
                   ))}
                 </Input>
@@ -287,7 +288,7 @@ export default function ProviderProfile({
                   <div className="task-summary-preview">
                     <strong>{selectedTask.title}</strong>
                     <div>🏷️ Category: {selectedTask.category}</div>
-                    <div>💰 Budget: ${selectedTask.budget}</div>
+                    <div>💰 Budget: {formatINR(selectedTask.budget)}</div>
                     <div>📍 Location: {selectedTask.location || 'Local / Not specified'}</div>
                     <div style={{ color: 'var(--ink-soft)', marginTop: '4px' }}>
                       {selectedTask.description.slice(0, 100)}

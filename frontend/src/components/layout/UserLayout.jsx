@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './UserLayout.css';
 import SidebarItem from '../common/SidebarItem/SidebarItem.jsx';
@@ -14,6 +14,34 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const notifContainerRef = useRef(null);
+
+  // Close dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!notifDropdownOpen) return;
+
+    function handleClickOutside(event) {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(event.target)) {
+        setNotifDropdownOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setNotifDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notifDropdownOpen]);
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -227,11 +255,12 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
 
           <div className="header-actions">
             {/* Notification Bell */}
-            <div style={{ position: 'relative' }}>
+            <div ref={notifContainerRef} style={{ position: 'relative' }}>
               <button
                 className="notification-btn"
-                onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
+                onClick={() => setNotifDropdownOpen((prev) => !prev)}
                 aria-label="View notifications"
+                aria-expanded={notifDropdownOpen}
               >
                 <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -267,7 +296,32 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                     </p>
                   ) : (
                     notifications.map((n) => (
-                      <div key={n._id || n.id} className={`notif-item ${n.isRead ? 'read' : ''}`}>
+                      <div
+                        key={n._id || n.id}
+                        className={`notif-item ${n.isRead ? 'read' : ''}`}
+                        onClick={async () => {
+                          if (!n.isRead && (n._id || n.id)) {
+                            try {
+                              await api.patch(`/notifications/${n._id || n.id}/read`, {});
+                              setNotifications((prev) =>
+                                prev.map((item) =>
+                                  (item._id || item.id) === (n._id || n.id)
+                                    ? { ...item, isRead: true }
+                                    : item
+                                )
+                              );
+                              setUnreadCount((c) => Math.max(0, c - 1));
+                            } catch (e) {
+                              // quiet
+                            }
+                          }
+                          if (n.relatedTask) {
+                            onNavigate('my-requests');
+                            setNotifDropdownOpen(false);
+                          }
+                        }}
+                        style={{ cursor: n.relatedTask ? 'pointer' : 'default' }}
+                      >
                         <div>{n.message}</div>
                         <div className="notif-date">
                           {new Date(n.createdAt).toLocaleDateString()} at{' '}
