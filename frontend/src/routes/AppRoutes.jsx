@@ -11,6 +11,7 @@ import TaskDetails from '../pages/TaskDetails.jsx';
 import SubmitRequest from '../pages/SubmitRequest.jsx';
 import ServiceProviders from '../pages/ServiceProviders.jsx';
 import ProviderProfile from '../pages/ProviderProfile.jsx';
+import Notifications from '../pages/Notifications.jsx';
 import Settings from '../pages/Settings.jsx';
 
 // Worker pages
@@ -58,6 +59,7 @@ function RequesterPortal() {
       case 'task-details': navigate(`/user/requests/${param}`); break;
       case 'submit-request': navigate('/user/requests/new'); break;
       case 'providers': navigate('/user/providers'); break;
+      case 'notifications': navigate('/user/notifications'); break;
       case 'settings': navigate('/user/settings'); break;
       // provider-profile is handled via URL param — navigate by ID
       default: navigate('/user/feed');
@@ -88,6 +90,7 @@ function RequesterPortal() {
     if (path.includes('/user/requests')) return 'my-requests';
     if (path.includes('/user/providers/')) return 'provider-profile';
     if (path.includes('/user/providers')) return 'providers';
+    if (path.includes('/user/notifications')) return 'notifications';
     if (path.includes('/user/settings')) return 'settings';
     return 'feed';
   })();
@@ -157,6 +160,16 @@ function RequesterPortal() {
         <Route
           path="providers/:providerId"
           element={<ProviderProfileWrapper showToast={showToast} onNavigate={handleNavigate} />}
+        />
+        <Route
+          path="notifications"
+          element={
+            <Notifications
+              portalType="user"
+              onNavigate={handleNavigate}
+              showToast={showToast}
+            />
+          }
         />
         <Route
           path="settings"
@@ -243,6 +256,7 @@ export default function AppRoutes() {
           <Route path="/worker/jobs" element={<WorkerFeed />} />
           <Route path="/worker/jobs/:taskId" element={<WorkerJobDetail />} />
           <Route path="/worker/requests" element={<WorkerRequests />} />
+          <Route path="/worker/notifications" element={<Notifications portalType="worker" />} />
           <Route path="/worker/schedule" element={<ComingSoon pageName="My Schedule" />} />
           <Route path="/worker/profile" element={<WorkerProfile />} />
           <Route path="/worker/settings" element={<WorkerSettings />} />

@@ -119,6 +119,8 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
         return 'Service Providers';
       case 'provider-profile':
         return 'Provider Profile';
+      case 'notifications':
+        return 'Notifications';
       case 'settings':
         return 'Account Settings';
       default:
@@ -209,6 +211,23 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
           </SidebarItem>
 
           <SidebarItem
+            active={currentTab === 'notifications'}
+            onClick={() => {
+              onNavigate('notifications');
+              setMobileMenuOpen(false);
+            }}
+          >
+            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span>Notifications</span>
+            {unreadCount > 0 && (
+              <span className="nav-badge">{unreadCount}</span>
+            )}
+          </SidebarItem>
+
+          <SidebarItem
             active={currentTab === 'settings'}
             onClick={() => {
               onNavigate('settings');
@@ -294,45 +313,66 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                       No notifications yet.
                     </p>
                   ) : (
-                    notifications.map((n) => (
-                      <div
-                        key={n._id || n.id}
-                        className={`notif-item ${n.isRead ? 'read' : ''}`}
-                        onClick={async () => {
-                          if (!n.isRead && (n._id || n.id)) {
-                            try {
-                              await api.patch(`/notifications/${n._id || n.id}/read`, {});
-                              setNotifications((prev) =>
-                                prev.map((item) =>
-                                  (item._id || item.id) === (n._id || n.id)
-                                    ? { ...item, isRead: true }
-                                    : item
-                                )
-                              );
-                              setUnreadCount((c) => Math.max(0, c - 1));
-                            } catch (e) {
-                              // quiet
+                    <>
+                      {notifications.slice(0, 5).map((n) => (
+                        <div
+                          key={n._id || n.id}
+                          className={`notif-item ${n.isRead ? 'read' : 'unread'}`}
+                          onClick={async () => {
+                            if (!n.isRead && (n._id || n.id)) {
+                              try {
+                                await api.patch(`/notifications/${n._id || n.id}/read`, {});
+                                setNotifications((prev) =>
+                                  prev.map((item) =>
+                                    (item._id || item.id) === (n._id || n.id)
+                                      ? { ...item, isRead: true }
+                                      : item
+                                  )
+                                );
+                                setUnreadCount((c) => Math.max(0, c - 1));
+                              } catch (e) {
+                                // quiet
+                              }
                             }
-                          }
-                          if (n.relatedTask) {
-                            const relId = typeof n.relatedTask === 'object' ? (n.relatedTask._id || n.relatedTask.id) : n.relatedTask;
-                            if (relId) {
-                              onNavigate('task-details', relId);
+                            if (n.relatedTask) {
+                              const relId = typeof n.relatedTask === 'object' ? (n.relatedTask._id || n.relatedTask.id) : n.relatedTask;
+                              if (relId) {
+                                onNavigate('task-details', relId);
+                              } else {
+                                onNavigate('my-requests');
+                              }
                             } else {
-                              onNavigate('my-requests');
+                              onNavigate('notifications');
                             }
                             setNotifDropdownOpen(false);
-                          }
-                        }}
-                        style={{ cursor: n.relatedTask ? 'pointer' : 'default' }}
-                      >
-                        <div>{n.message}</div>
-                        <div className="notif-date">
-                          {new Date(n.createdAt).toLocaleDateString()} at{' '}
-                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                            {!n.isRead && <span className="notif-popup-dot" aria-hidden="true" />}
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontWeight: n.isRead ? 400 : 600 }}>{n.message}</div>
+                              <div className="notif-date">
+                                {new Date(n.createdAt).toLocaleDateString()} at{' '}
+                                {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                            </div>
+                          </div>
                         </div>
+                      ))}
+                      <div className="notif-dropdown-footer">
+                        <button
+                          type="button"
+                          className="notif-view-all-btn"
+                          onClick={() => {
+                            onNavigate('notifications');
+                            setNotifDropdownOpen(false);
+                          }}
+                        >
+                          View All Notifications &rarr;
+                        </button>
                       </div>
-                    ))
+                    </>
                   )}
                 </div>
               )}
