@@ -7,6 +7,7 @@ import WorkerLayout from '../components/worker/WorkerLayout.jsx';
 // Requester pages (existing — receive onNavigate prop)
 import Feed from '../pages/Feed.jsx';
 import MyRequests from '../pages/MyRequests.jsx';
+import TaskDetails from '../pages/TaskDetails.jsx';
 import SubmitRequest from '../pages/SubmitRequest.jsx';
 import ServiceProviders from '../pages/ServiceProviders.jsx';
 import ProviderProfile from '../pages/ProviderProfile.jsx';
@@ -50,16 +51,21 @@ function RequesterPortal() {
   };
 
   // Maps the legacy tab names used in onNavigate calls to URL paths
-  const handleNavigate = (tab) => {
+  const handleNavigate = (tab, param) => {
     switch (tab) {
       case 'feed': navigate('/user/feed'); break;
       case 'my-requests': navigate('/user/requests'); break;
+      case 'task-details': navigate(`/user/requests/${param}`); break;
       case 'submit-request': navigate('/user/requests/new'); break;
       case 'providers': navigate('/user/providers'); break;
       case 'settings': navigate('/user/settings'); break;
       // provider-profile is handled via URL param — navigate by ID
       default: navigate('/user/feed');
     }
+  };
+
+  const handleViewTaskDetails = (taskId) => {
+    navigate(`/user/requests/${taskId}`);
   };
 
   const handleViewProviderProfile = (providerId) => {
@@ -112,6 +118,17 @@ function RequesterPortal() {
               onNavigate={handleNavigate}
               showToast={showToast}
               onViewProviderProfile={handleViewProviderProfile}
+              onViewTaskDetails={handleViewTaskDetails}
+            />
+          }
+        />
+        <Route
+          path="requests/:taskId"
+          element={
+            <TaskDetailsWrapper
+              showToast={showToast}
+              onNavigate={handleNavigate}
+              onViewProviderProfile={handleViewProviderProfile}
             />
           }
         />
@@ -162,6 +179,22 @@ function ProviderProfileWrapper({ showToast, onNavigate }) {
       providerId={providerId}
       onNavigate={onNavigate}
       showToast={showToast}
+    />
+  );
+}
+
+/**
+ * Bridges the URL param :taskId to the TaskDetails component,
+ * enabling direct URL navigation and refresh.
+ */
+function TaskDetailsWrapper({ showToast, onNavigate, onViewProviderProfile }) {
+  const { taskId } = useParams();
+  return (
+    <TaskDetails
+      taskId={taskId}
+      showToast={showToast}
+      onNavigate={onNavigate}
+      onViewProviderProfile={onViewProviderProfile}
     />
   );
 }

@@ -315,7 +315,12 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                             }
                           }
                           if (n.relatedTask) {
-                            onNavigate('my-requests');
+                            const relId = typeof n.relatedTask === 'object' ? (n.relatedTask._id || n.relatedTask.id) : n.relatedTask;
+                            if (relId) {
+                              onNavigate('task-details', relId);
+                            } else {
+                              onNavigate('my-requests');
+                            }
                             setNotifDropdownOpen(false);
                           }
                         }}
