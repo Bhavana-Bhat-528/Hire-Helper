@@ -48,7 +48,7 @@ export default function SubmitRequest({
       description: '',
       budget: '',
       deadline: getInitialDeadline(),
-      location: '',
+      location: user?.location || '',
       imageUrl: '',
     };
   });
@@ -57,6 +57,18 @@ export default function SubmitRequest({
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
+
+  // Auto-populate location from profile if not yet set
+  useEffect(() => {
+    if (user?.location && !formData.location) {
+      setFormData((prev) => {
+        if (!prev.location) {
+          return { ...prev, location: user.location };
+        }
+        return prev;
+      });
+    }
+  }, [user?.location]);
 
   // Photo upload state
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -123,6 +135,10 @@ export default function SubmitRequest({
       if (isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
         newErrors.deadline = 'Deadline must be in the future (at least 1 hour from now)';
       }
+    }
+
+    if (!formData.location || !formData.location.trim()) {
+      newErrors.location = 'Service location or neighborhood is required';
     }
 
     setErrors(newErrors);
@@ -365,12 +381,14 @@ export default function SubmitRequest({
 
             {/* Location */}
             <Input
-              label="Service Location or Neighborhood"
+              label="Service Location or Neighborhood *"
               type="text"
               placeholder="e.g. Downtown, 4th Ave Apt 5B"
               value={formData.location}
               onChange={(e) => handleChange('location', e.target.value)}
-              helperText="Providers use this to check service area"
+              error={errors.location}
+              required
+              helperText="Providers use this to check service area (prefilled from profile if available)"
             />
           </div>
 

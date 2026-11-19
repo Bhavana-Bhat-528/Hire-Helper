@@ -190,32 +190,48 @@ export const requestProviderForTask = async (req, res) => {
     }
 
     const existingRequest = await Request.findOne({ task: task._id, applicant: provider._id });
+    let request;
     if (existingRequest) {
       if (existingRequest.status === 'pending') {
+        if (existingRequest.requestType === 'worker_application') {
+          return res.status(409).json({
+            message: `${provider.name} has already submitted an application for this task. Please review their application in My Requests.`,
+          });
+        }
         return res.status(409).json({
           message: `A request has already been sent to ${provider.name} and is currently pending their response.`,
         });
       }
-      return res.status(409).json({
-        message: `A request already exists for ${provider.name} and this task. A declined invitation cannot be reopened.`,
-      });
-    }
-
-    let request;
-    try {
-      request = await Request.create({
-        task: task._id,
-        applicant: provider._id,
-        coverMessage: message?.trim() || 'Client direct service request',
-        proposedPrice: task.budget,
-        status: 'pending',
-        requestType: 'direct_invitation',
-      });
-    } catch (error) {
-      if (error.code === 11000) {
-        return res.status(409).json({ message: 'A request already exists for this task and provider.' });
+      if (existingRequest.status === 'accepted') {
+        return res.status(409).json({
+          message: `${provider.name} has already been accepted for this task.`,
+        });
       }
-      throw error;
+      // If previously declined/rejected, allow re-invitation
+      existingRequest.status = 'pending';
+      existingRequest.coverMessage = message?.trim() || 'Client direct service request';
+      existingRequest.proposedPrice = task.budget;
+      existingRequest.requestType = 'direct_invitation';
+      existingRequest.respondedAt = null;
+      existingRequest.responseMessage = '';
+      await existingRequest.save();
+      request = existingRequest;
+    } else {
+      try {
+        request = await Request.create({
+          task: task._id,
+          applicant: provider._id,
+          coverMessage: message?.trim() || 'Client direct service request',
+          proposedPrice: task.budget,
+          status: 'pending',
+          requestType: 'direct_invitation',
+        });
+      } catch (error) {
+        if (error.code === 11000) {
+          return res.status(409).json({ message: 'A request already exists for this task and provider.' });
+        }
+        throw error;
+      }
     }
 
     // Notify provider in their account
@@ -341,6 +357,16 @@ export const updateTaskStatus = async (req, res) => {
       return res.status(404).json({ message: 'Task not found or unauthorized' });
     }
 
+    if (status === 'Open') {
+      if (task.status === 'Completed') {
+        return res.status(400).json({ message: 'Completed tasks cannot be reopened.' });
+      }
+      if (task.deadline && new Date(task.deadline).getTime() <= Date.now()) {
+        task.deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      }
+      task.assignedTo = null;
+    }
+
     task.status = status;
     await task.save();
 
@@ -354,6 +380,7 @@ export const updateTaskStatus = async (req, res) => {
     }
 
     const updatedTask = await Task.findById(task._id)
+      .populate('postedBy', 'name email phone avatarUrl')
       .populate('assignedTo', 'name email phone avatarUrl')
       .populate({
         path: 'applicants',
@@ -371,6 +398,65 @@ export const updateTaskStatus = async (req, res) => {
   } catch (error) {
     console.error('Error updating task status:', error);
     res.status(500).json({ message: 'Server error while updating status' });
+  }
+};
+
+// Reopen a closed task
+export const reopenTask = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Valid task ID is required.' });
+    }
+
+    const task = await Task.findOne({ _id: req.params.id, postedBy: req.user._id });
+    if (!task) {
+      return res.status(404).json({ message: 'Task not found or unauthorized.' });
+    }
+
+    if (task.status === 'Completed') {
+      return res.status(400).json({ message: 'Completed tasks cannot be reopened.' });
+    }
+    if (task.status === 'Open') {
+      return res.status(400).json({ message: 'Task is already open.' });
+    }
+    if (task.status !== 'Closed') {
+      return res.status(400).json({ message: `Tasks with status "${task.status}" cannot be reopened.` });
+    }
+
+    task.status = 'Open';
+    task.assignedTo = null;
+
+    if (req.body?.deadline) {
+      const parsedDeadline = new Date(req.body.deadline);
+      if (parsedDeadline.getTime() > Date.now()) {
+        task.deadline = parsedDeadline;
+      }
+    }
+    if (new Date(task.deadline).getTime() <= Date.now()) {
+      task.deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    }
+
+    await task.save();
+
+    const updatedTask = await Task.findById(task._id)
+      .populate('postedBy', 'name email phone avatarUrl')
+      .populate('assignedTo', 'name email phone avatarUrl')
+      .populate({
+        path: 'applicants',
+        populate: {
+          path: 'applicant',
+          select: 'name email phone avatarUrl role',
+        },
+      });
+
+    res.json({
+      success: true,
+      message: 'Task reopened successfully.',
+      task: updatedTask,
+    });
+  } catch (error) {
+    console.error('Error reopening task:', error);
+    res.status(500).json({ message: error.message || 'Server error while reopening task' });
   }
 };
 

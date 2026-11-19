@@ -35,7 +35,7 @@ export const getMe = async (req, res) => {
 
 export const updateMe = async (req, res) => {
   try {
-    const { name, phone, avatarUrl } = req.body;
+    const { name, phone, avatarUrl, location } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -55,6 +55,10 @@ export const updateMe = async (req, res) => {
 
     if (avatarUrl !== undefined) {
       user.avatarUrl = (avatarUrl || '').trim();
+    }
+
+    if (location !== undefined) {
+      user.location = (location || '').trim();
     }
 
     await user.save();

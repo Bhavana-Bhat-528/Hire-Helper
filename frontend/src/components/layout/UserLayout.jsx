@@ -190,7 +190,6 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               <line x1="8" y1="12" x2="16" y2="12" />
             </svg>
             <span>Submit a Request</span>
-            <span className="nav-new-tag">New</span>
           </SidebarItem>
 
           <SidebarItem
