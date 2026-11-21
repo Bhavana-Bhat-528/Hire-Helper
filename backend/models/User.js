@@ -170,13 +170,25 @@ const userSchema = new mongoose.Schema(
       required: true,
       default: 'jobseeker',
       enum: {
-        values: ['jobseeker', 'business'],
+        values: ['jobseeker', 'business','admin'],
         message: '{VALUE} is not a valid role',
       },
     },
     isVerified: {
       type: Boolean,
       default: false,
+    },
+        isSuspended: {
+      type: Boolean,
+      default: false,
+    },
+    suspendedReason: {
+      type: String,
+      default: '',
+    },
+    suspendedAt: {
+      type: Date,
+      default: null,
     },
     workerProfile: {
       type: workerProfileSchema,

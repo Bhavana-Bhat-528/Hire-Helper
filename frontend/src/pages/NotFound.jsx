@@ -9,6 +9,8 @@ export default function NotFound() {
   const handleGoHome = () => {
     if (user?.role === 'jobseeker') {
       navigate('/worker/dashboard');
+        } else if (user?.role === 'admin') {
+      navigate('/admin/dashboard');
     } else if (user?.role === 'business') {
       navigate('/user/feed');
     } else {

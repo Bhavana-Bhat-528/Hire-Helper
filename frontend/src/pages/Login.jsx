@@ -6,6 +6,7 @@ import '../components/auth/AuthExtras.css';
 import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 function homeForRole(role) {
+  if (role === 'admin') return '/admin/dashboard';
   return role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
 }
 
@@ -30,9 +31,9 @@ export default function Login() {
     try {
       const signedInUser = await login({ email: email.trim(), password });
       const requestedPath = location.state?.from;
-      const isRolePath = signedInUser.role === 'jobseeker'
-        ? requestedPath?.pathname?.startsWith('/worker')
-        : requestedPath?.pathname?.startsWith('/user');
+      const portalPrefix = { jobseeker: '/worker', admin: '/admin' }[signedInUser.role] || '/user';
+      const isRolePath = requestedPath?.pathname?.startsWith(portalPrefix);
+
       navigate(
         isRolePath
           ? `${requestedPath.pathname}${requestedPath.search || ''}${requestedPath.hash || ''}`

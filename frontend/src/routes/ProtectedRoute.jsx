@@ -34,7 +34,8 @@ export default function ProtectedRoute({ allowedRole, redirectTo = '/login' }) {
 
   // Authenticated but wrong role — send to own portal home
   if (allowedRole && user.role !== allowedRole) {
-    const home = user.role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
+    const homes = { jobseeker: '/worker/dashboard', admin: '/admin/dashboard' };
+    const home = homes[user.role] || '/user/feed';
     return <Navigate to={home} replace />;
   }
 

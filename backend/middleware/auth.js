@@ -27,6 +27,13 @@ export const authMiddleware = async (req, res, next) => {
       return res.status(401).json({ message: 'User not found or session expired.' });
     }
 
+        if (user.isSuspended) {
+      return res.status(403).json({
+        message: 'Your account has been suspended. Please contact support.',
+        suspended: true,
+      });
+    }
+
     req.user = user;
     req.userId = user._id.toString();
     return next();

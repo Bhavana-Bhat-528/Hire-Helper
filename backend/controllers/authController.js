@@ -143,7 +143,15 @@ export const signin = async (req,res) => {
                 message:"Invalid email or password",
             });
         }
-     
+ 
+        // Suspended accounts cannot sign in
+        if (user.isSuspended) {
+            return res.status(403).json({
+                message: "Your account has been suspended. Please contact support.",
+                suspended: true,
+            });
+        }
+
         // Block sign in until the email is verified (sent after the password check, so unverified status is never revealed to someone without the password)     
         if (!user.isVerified) {       
             try {
