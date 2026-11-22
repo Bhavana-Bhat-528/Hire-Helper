@@ -6,6 +6,7 @@ import Badge from '../components/common/Badge/Badge.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
+import { formatINR } from '../utils/currency.js';
 
 const CATEGORIES = [
   { name: 'Plumbing', icon: '🔧', desc: 'Pipes, leaks & drains' },
@@ -206,7 +207,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
                   <div className="mini-req-title">{task.title}</div>
                   <div className="mini-req-meta">
                     <span>🏷️ {task.category}</span>
-                    <span>💰 ${task.budget}</span>
+                    <span>💰 {formatINR(task.budget)}</span>
                     {task.assignedTo ? (
                       <span style={{ color: 'var(--teal)', fontWeight: 600 }}>
                         ✓ Provider: {task.assignedTo.name}

@@ -5,6 +5,7 @@ import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import crypto from 'crypto';
 import { emitToUser } from '../socket.js';
+import { dispatchNotification } from '../services/notificationService.js';
 
 function dateKeyInTimeZone(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -181,22 +182,15 @@ function requestPopulation(query) {
 }
 
 async function ensureActionNotification({ user, task, request, type, message, session }) {
-  const filter = {
-    user,
+  const result = await dispatchNotification({
+    recipientId: user,
     relatedTask: task,
     relatedRequest: request,
     type,
-  };
-  const update = {
-    $setOnInsert: {
-      ...filter,
-      message,
-      isRead: false,
-    },
-  };
-  const options = { upsert: true, new: true, setDefaultsOnInsert: true };
-  if (session) options.session = session;
-  return Notification.findOneAndUpdate(filter, update, options);
+    message,
+    session,
+  });
+  return result?.notification || null;
 }
 
 function transactionsAvailable() {
@@ -934,20 +928,16 @@ export const applyForJob = async (req, res) => {
 
     // Notify requester
     const priceDisplay = `\u20b9${price.toLocaleString('en-IN')}`;
-    const notification = await Notification.create({
-      user: task.postedBy._id,
-      relatedTask: task._id,
-      relatedRequest: application._id,
+    await dispatchNotification({
+      recipientId: task.postedBy._id,
+      relatedTask: task,
+      relatedRequest: application,
       type: 'REQUEST_RECEIVED',
       message: `${worker.name} submitted an offer of ${priceDisplay} for "${task.title}".`,
+      title: `New Offer on "${task.title}" from ${worker.name}`,
+      taskTitle: task.title,
     });
 
-    emitToUser(task.postedBy._id.toString(), 'notification:new', {
-      notification,
-      type: 'REQUEST_RECEIVED',
-      taskId: task._id.toString(),
-      requestId: application._id.toString(),
-    });
     emitToUser(task.postedBy._id.toString(), 'application:created', {
       requestId: application._id.toString(),
       taskId: task._id.toString(),

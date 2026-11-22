@@ -45,306 +45,168 @@
 .requests-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
-.request-card {
-  padding: 24px;
+/* Compact Task Card */
+.compact-task-card {
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  gap: 12px;
   border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  user-select: none;
 }
 
-.request-card:hover {
-  box-shadow: 0 6px 24px rgba(30, 27, 22, 0.08);
+.compact-task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(30, 27, 22, 0.08);
+  border-color: rgba(14, 92, 86, 0.35);
 }
 
-.request-header {
+.compact-task-card:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.compact-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
+  gap: 14px;
 }
 
-.request-title-area h3 {
-  font-size: 20px;
-  margin: 0 0 6px;
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.request-meta-tags {
+.compact-title-area {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
-  color: var(--ink-soft);
   flex-wrap: wrap;
 }
 
-.request-category-tag {
+.compact-task-title {
+  font-size: 18px;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.compact-category-tag {
   background: var(--teal-soft);
   color: var(--teal-dark);
   font-size: 11px;
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 14px;
+  white-space: nowrap;
 }
 
-.request-date-tag {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-}
-
-.request-body-desc {
+.compact-task-desc {
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--ink);
-  margin: 0;
-}
-
-/* Key Details Bar */
-.request-details-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding: 14px 18px;
-  background: var(--bg);
-  border-radius: 10px;
-  font-size: 13px;
-}
-
-.detail-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-soft);
-}
-
-.detail-item strong {
-  color: var(--ink);
-  font-family: 'IBM Plex Mono', monospace;
-}
-
-/* Assigned Provider Card snippet */
-.assigned-provider-box {
-  background: rgba(14, 92, 86, 0.05);
-  border: 1.5px solid var(--teal-soft);
-  border-radius: 10px;
-  padding: 14px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.provider-info-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.provider-label-badge {
-  font-size: 11px;
-  font-family: 'IBM Plex Mono', monospace;
-  text-transform: uppercase;
-  color: var(--teal);
-  font-weight: 600;
-}
-
-/* Applicants / Provider Offers Accordion */
-.offers-section {
-  border-top: 1px dashed var(--line);
-  padding-top: 16px;
-}
-
-.offers-toggle-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--teal);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.offers-list {
-  margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.offer-card {
-  background: #FAF8F4;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.offer-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.offer-applicant {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.offer-name {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.offer-price {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--teal-dark);
-}
-
-.offer-message {
-  font-size: 13px;
-  color: var(--ink-soft);
   line-height: 1.5;
+  color: var(--ink-soft);
   margin: 0;
-  background: #fff;
-  padding: 10px 12px;
-  border-radius: 6px;
-  border-left: 3px solid var(--marigold);
 }
 
-.offer-actions {
+.compact-card-footer {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-/* Card Bottom Action Bar */
-.request-footer-actions {
-  display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 
-/* Uploaded Task Photo Banner */
-.request-photo-banner {
-  position: relative;
-  width: 100%;
-  max-height: 240px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  cursor: pointer;
+.compact-meta-group {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+  flex-wrap: wrap;
 }
 
-.request-photo-img {
-  width: 100%;
-  height: 220px;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.25s ease;
+.compact-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
 }
 
-.request-photo-banner:hover .request-photo-img {
-  transform: scale(1.02);
+.compact-meta-label {
+  color: var(--ink-soft);
 }
 
-.request-photo-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(transparent, rgba(30, 27, 22, 0.7));
-  color: #fff;
-  padding: 8px 14px;
+.compact-meta-budget {
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+.compact-right-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.compact-status-pill {
   font-size: 12px;
-  font-weight: 500;
-  display: flex;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+
+.compact-status-pill.assigned {
+  background: rgba(14, 92, 86, 0.08);
+  color: var(--teal-dark);
+  border: 1px solid var(--teal-soft);
+}
+
+.compact-status-pill.interactions {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.compact-status-pill.interactions.has-pending {
+  background: var(--marigold-soft);
+  color: #8A5A0A;
+  border: 1px solid #e0aa3e;
+}
+
+.compact-status-pill.none {
+  background: var(--bg);
+  color: var(--ink-soft);
+  border: 1px dashed var(--line);
+}
+
+.view-details-arrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  display: inline-flex;
   align-items: center;
-  opacity: 0.9;
-  transition: opacity 0.2s ease;
+  gap: 4px;
+  transition: transform 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
 }
 
-.request-photo-banner:hover .request-photo-overlay {
-  opacity: 1;
+.compact-task-card:hover .view-details-arrow {
+  transform: translateX(3px);
+  color: var(--teal-dark);
 }
 
-/* Lightbox Modal */
-.photo-lightbox-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(14, 18, 22, 0.85);
-  backdrop-filter: blur(4px);
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  animation: fadeIn 0.15s ease;
-}
-
-.photo-lightbox-modal {
-  position: relative;
-  max-width: 90vw;
-  max-height: 90vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.lightbox-full-img {
-  max-width: 100%;
-  max-height: 85vh;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  object-fit: contain;
-}
-
-.lightbox-close-btn {
-  position: absolute;
-  top: -16px;
-  right: -16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  background: var(--ink);
-  color: #fff;
-  font-size: 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.15s ease, background 0.15s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-}
-
-.lightbox-close-btn:hover {
-  background: var(--coral);
-  transform: scale(1.1);
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@media (max-width: 640px) {
+  .compact-card-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .compact-right-group {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

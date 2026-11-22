@@ -1,7 +1,7 @@
+import "./config/loadEnv.js";
 import express from "express";
 import cors from "cors";
 import http from "http";
-import "dotenv/config";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import { initSocket } from "./socket.js";

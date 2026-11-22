@@ -35,7 +35,7 @@ export const getMe = async (req, res) => {
 
 export const updateMe = async (req, res) => {
   try {
-    const { name, phone, avatarUrl } = req.body;
+    const { name, phone, avatarUrl, location, notificationPreferences } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -55,6 +55,26 @@ export const updateMe = async (req, res) => {
 
     if (avatarUrl !== undefined) {
       user.avatarUrl = (avatarUrl || '').trim();
+    }
+
+    if (location !== undefined) {
+      user.location = (location || '').trim();
+    }
+
+    if (notificationPreferences && typeof notificationPreferences === 'object') {
+      const currentPrefs = user.notificationPreferences || { inApp: true, email: true };
+      user.notificationPreferences = {
+        inApp: notificationPreferences.inApp !== undefined ? Boolean(notificationPreferences.inApp) : currentPrefs.inApp,
+        email: notificationPreferences.email !== undefined ? Boolean(notificationPreferences.email) : currentPrefs.email,
+      };
+      // Keep workerSettings in sync if applicable
+      if (user.workerSettings) {
+        user.workerSettings.notifications = user.workerSettings.notifications || {};
+        user.workerSettings.notifications.inApp = user.notificationPreferences.inApp;
+        user.workerSettings.notifications.email = user.notificationPreferences.email;
+        user.markModified('workerSettings');
+      }
+      user.markModified('notificationPreferences');
     }
 
     await user.save();
