@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import './ProviderProfile.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
@@ -12,6 +13,9 @@ export default function ProviderProfile({
   onNavigate,
   showToast,
 }) {
+  const [searchParams] = useSearchParams();
+  const queryTaskId = searchParams.get('taskId') || '';
+
   const [provider, setProvider] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -41,9 +45,11 @@ export default function ProviderProfile({
         }
 
         if (tasksRes.status === 'fulfilled' && tasksRes.value && tasksRes.value.tasks) {
-          setOpenTasks(tasksRes.value.tasks);
-          if (tasksRes.value.tasks.length > 0) {
-            setSelectedTaskId(tasksRes.value.tasks[0]._id || tasksRes.value.tasks[0].id);
+          const loaded = tasksRes.value.tasks;
+          setOpenTasks(loaded);
+          if (loaded.length > 0) {
+            const matched = queryTaskId && loaded.find((t) => (t._id || t.id)?.toString() === queryTaskId);
+            setSelectedTaskId(matched ? (matched._id || matched.id) : (loaded[0]._id || loaded[0].id));
           }
         }
       } catch (err) {
@@ -56,7 +62,7 @@ export default function ProviderProfile({
     if (providerId) {
       loadData();
     }
-  }, [providerId]);
+  }, [providerId, queryTaskId]);
 
   const handleOpenRequestModal = async () => {
     setModalError(null);
@@ -65,8 +71,13 @@ export default function ProviderProfile({
       const data = await api.get('/tasks/my?status=Open');
       if (data && data.tasks) {
         setOpenTasks(data.tasks);
-        if (data.tasks.length > 0 && !selectedTaskId) {
-          setSelectedTaskId(data.tasks[0]._id || data.tasks[0].id);
+        if (data.tasks.length > 0) {
+          const matched = queryTaskId && data.tasks.find((t) => (t._id || t.id)?.toString() === queryTaskId);
+          if (matched) {
+            setSelectedTaskId(matched._id || matched.id);
+          } else if (!selectedTaskId) {
+            setSelectedTaskId(data.tasks[0]._id || data.tasks[0].id);
+          }
         }
       }
     } catch (e) {
@@ -78,6 +89,16 @@ export default function ProviderProfile({
   const handleSendRequest = async (e) => {
     e.preventDefault();
     if (!selectedTaskId || !provider) return;
+
+    if (
+      selectedTaskInteraction?.status === 'rejected' &&
+      selectedTaskInteraction?.requestType === 'direct_invitation'
+    ) {
+      setModalError(
+        `${provider.name} has previously declined this task request. You cannot send another request to this provider for the same task.`
+      );
+      return;
+    }
 
     try {
       setSubmittingRequest(true);
@@ -128,6 +149,14 @@ export default function ProviderProfile({
     return applicantId === targetProvId;
   });
   const hasSingleTaskIncomingApplication = singleTaskInteraction?.requestType === 'worker_application';
+  const isSingleTaskDeclined =
+    singleTaskInteraction?.status === 'rejected' &&
+    singleTaskInteraction?.requestType === 'direct_invitation';
+  const isSingleTaskPending =
+    singleTaskInteraction?.status === 'pending' &&
+    singleTaskInteraction?.requestType === 'direct_invitation';
+  const isSingleTaskAccepted =
+    singleTaskInteraction?.status === 'accepted';
 
   if (loading) {
     return (
@@ -205,6 +234,63 @@ export default function ProviderProfile({
               </span>
               <Button variant="outline" size="sm" onClick={() => onNavigate('my-requests')}>
                 Review in My Requests
+              </Button>
+            </div>
+          ) : isSingleTaskDeclined ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: '#ffebee',
+                  color: '#c62828',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  border: '1px solid #ef9a9a',
+                }}
+              >
+                Request Declined
+              </span>
+              <span style={{ fontSize: '12px', color: 'var(--ink-soft)' }}>
+                {provider.name} previously declined your request
+              </span>
+            </div>
+          ) : isSingleTaskPending ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: 'var(--marigold-soft)',
+                  color: '#8A5A0A',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 650,
+                  border: '1px solid currentColor',
+                }}
+              >
+                Request Pending
+              </span>
+              <Button variant="outline" size="sm" onClick={() => onNavigate('my-requests')}>
+                Track in My Requests
+              </Button>
+            </div>
+          ) : isSingleTaskAccepted ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: '#e2f2e8',
+                  color: '#135c37',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 650,
+                  border: '1px solid currentColor',
+                }}
+              >
+                Assigned to Task
+              </span>
+              <Button variant="outline" size="sm" onClick={() => onNavigate('my-requests')}>
+                View in My Requests
               </Button>
             </div>
           ) : (
@@ -336,7 +422,12 @@ export default function ProviderProfile({
                       if (tInter.requestType === 'worker_application') {
                         suffix = tInter.status === 'pending' ? ' — [Application Pending]' : ` — [Application: ${tInter.status}]`;
                       } else {
-                        suffix = tInter.status === 'pending' ? ' — [Request Sent: Pending]' : ` — [Request: ${tInter.status}]`;
+                        suffix =
+                          tInter.status === 'pending'
+                            ? ' — [Request Sent: Pending]'
+                            : tInter.status === 'rejected'
+                            ? ' — [Request Declined]'
+                            : ` — [Request: ${tInter.status}]`;
                       }
                     }
                     return (
@@ -411,7 +502,7 @@ export default function ProviderProfile({
                               ? 'Request Pending'
                               : selectedTaskInteraction.status === 'accepted'
                               ? 'Request Accepted'
-                              : 'Previously Declined'}
+                              : 'Request Declined'}
                           </strong>
                         </div>
                         {selectedTaskInteraction.requestType === 'worker_application' ? (
@@ -445,9 +536,9 @@ export default function ProviderProfile({
                               </>
                             )}
                             {selectedTaskInteraction.status === 'rejected' && (
-                              <>
-                                <strong>{provider.name}</strong> previously declined your request for this task. You can send a new message below or choose another task/provider.
-                              </>
+                              <div style={{ color: '#c62828', fontWeight: 500 }}>
+                                <strong>{provider.name}</strong> previously declined your request for this task. You cannot send another request to this provider for the same task. You may choose another task above or request another service provider.
+                              </div>
                             )}
                           </div>
                         )}
@@ -456,7 +547,7 @@ export default function ProviderProfile({
                   </div>
                 )}
 
-                {/* Hide message input and request button if provider already applied or request is pending */}
+                {/* Modal action buttons based on task interaction status */}
                 {selectedTaskInteraction?.requestType === 'worker_application' ? (
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
                     <Button
@@ -499,6 +590,50 @@ export default function ProviderProfile({
                       }}
                     >
                       Track in My Requests &rarr;
+                    </Button>
+                  </div>
+                ) : selectedTaskInteraction?.requestType === 'direct_invitation' && selectedTaskInteraction.status === 'rejected' ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsModalOpen(false)}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onNavigate('providers');
+                      }}
+                    >
+                      Browse Other Providers &rarr;
+                    </Button>
+                  </div>
+                ) : selectedTaskInteraction?.status === 'accepted' ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsModalOpen(false)}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onNavigate('my-requests');
+                      }}
+                    >
+                      View in My Requests &rarr;
                     </Button>
                   </div>
                 ) : (

@@ -4,6 +4,7 @@ import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import mongoose from 'mongoose';
 import { emitToUser } from '../socket.js';
+import { dispatchNotification } from '../services/notificationService.js';
 
 const ALLOWED_CATEGORIES = [
   'Plumbing',
@@ -113,20 +114,16 @@ export const createTask = async (req, res) => {
         requestType: 'direct_invitation',
       });
 
-      const notification = await Notification.create({
-        user: provider._id,
-        relatedTask: savedTask._id,
-        relatedRequest: pendingRequest._id,
+      await dispatchNotification({
+        recipientId: provider._id,
+        relatedTask: savedTask,
+        relatedRequest: pendingRequest,
         type: 'REQUEST_RECEIVED',
         message: `${req.user.name} has requested you for the task: "${savedTask.title}".`,
+        title: `Service Request from ${req.user.name}`,
+        taskTitle: savedTask.title,
       });
 
-      emitToUser(provider._id.toString(), 'notification:new', {
-        notification,
-        type: 'REQUEST_RECEIVED',
-        taskId: savedTask._id.toString(),
-        requestId: pendingRequest._id.toString(),
-      });
       emitToUser(provider._id.toString(), 'request:created', {
         requestId: pendingRequest._id.toString(),
         taskId: savedTask._id.toString(),
@@ -190,7 +187,6 @@ export const requestProviderForTask = async (req, res) => {
     }
 
     const existingRequest = await Request.findOne({ task: task._id, applicant: provider._id });
-    let request;
     if (existingRequest) {
       if (existingRequest.status === 'pending') {
         if (existingRequest.requestType === 'worker_application') {
@@ -207,48 +203,41 @@ export const requestProviderForTask = async (req, res) => {
           message: `${provider.name} has already been accepted for this task.`,
         });
       }
-      // If previously declined/rejected, allow re-invitation
-      existingRequest.status = 'pending';
-      existingRequest.coverMessage = message?.trim() || 'Client direct service request';
-      existingRequest.proposedPrice = task.budget;
-      existingRequest.requestType = 'direct_invitation';
-      existingRequest.respondedAt = null;
-      existingRequest.responseMessage = '';
-      await existingRequest.save();
-      request = existingRequest;
-    } else {
-      try {
-        request = await Request.create({
-          task: task._id,
-          applicant: provider._id,
-          coverMessage: message?.trim() || 'Client direct service request',
-          proposedPrice: task.budget,
-          status: 'pending',
-          requestType: 'direct_invitation',
+      if (existingRequest.status === 'rejected') {
+        return res.status(409).json({
+          message: `${provider.name} has previously declined this task request. You cannot send another request to this provider for the same task.`,
         });
-      } catch (error) {
-        if (error.code === 11000) {
-          return res.status(409).json({ message: 'A request already exists for this task and provider.' });
-        }
-        throw error;
       }
     }
 
-    // Notify provider in their account
-    const notification = await Notification.create({
-      user: provider._id,
-      relatedTask: task._id,
-      relatedRequest: request._id,
+    let request;
+    try {
+      request = await Request.create({
+        task: task._id,
+        applicant: provider._id,
+        coverMessage: message?.trim() || 'Client direct service request',
+        proposedPrice: task.budget,
+        status: 'pending',
+        requestType: 'direct_invitation',
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({ message: 'A request already exists for this task and provider.' });
+      }
+      throw error;
+    }
+
+    // Notify provider in their account and via email according to preferences
+    await dispatchNotification({
+      recipientId: provider._id,
+      relatedTask: task,
+      relatedRequest: request,
       type: 'REQUEST_RECEIVED',
       message: `${req.user.name} has requested you for the task: "${task.title}".`,
+      title: `Service Request from ${req.user.name}`,
+      taskTitle: task.title,
     });
 
-    emitToUser(provider._id.toString(), 'notification:new', {
-      notification,
-      type: 'REQUEST_RECEIVED',
-      taskId: task._id.toString(),
-      requestId: request._id.toString(),
-    });
     emitToUser(provider._id.toString(), 'request:created', {
       requestId: request._id.toString(),
       taskId: task._id.toString(),
@@ -371,11 +360,13 @@ export const updateTaskStatus = async (req, res) => {
     await task.save();
 
     if (status === 'Completed' && task.assignedTo) {
-      await Notification.create({
-        user: task.assignedTo,
-        relatedTask: task._id,
+      await dispatchNotification({
+        recipientId: task.assignedTo,
+        relatedTask: task,
         type: 'TASK_COMPLETED',
         message: `Task "${task.title}" has been marked as Completed by the requester.`,
+        title: `Task Completed: "${task.title}"`,
+        taskTitle: task.title,
       });
     }
 
@@ -521,25 +512,15 @@ export const acceptTaskApplication = async (req, res) => {
     );
 
     // 4. Notify the accepted provider
-    const acceptNotification = await Notification.create({
-      user: application.applicant,
-      relatedTask: task._id,
-      relatedRequest: application._id,
+    await dispatchNotification({
+      recipientId: application.applicant,
+      relatedTask: task,
+      relatedRequest: application,
       type: 'REQUEST_ACCEPTED',
       message: `Congratulations! ${req.user.name} accepted your application for "${task.title}".`,
+      title: `Application Accepted: "${task.title}"`,
+      taskTitle: task.title,
     });
-
-    try {
-      const { emitToUser } = await import('../socket.js');
-      emitToUser(application.applicant.toString(), 'notification:new', {
-        notification: acceptNotification,
-        type: 'REQUEST_ACCEPTED',
-        taskId: task._id.toString(),
-        requestId: application._id.toString(),
-      });
-    } catch {
-      // quiet if socket emission fails
-    }
 
     // 5. Return updated task with populated applicants and assigned provider
     const updatedTask = await Task.findById(task._id)
@@ -593,25 +574,15 @@ export const rejectTaskApplication = async (req, res) => {
     await application.save();
 
     // Notify the provider
-    const rejectNotification = await Notification.create({
-      user: application.applicant,
-      relatedTask: task._id,
-      relatedRequest: application._id,
+    await dispatchNotification({
+      recipientId: application.applicant,
+      relatedTask: task,
+      relatedRequest: application,
       type: 'REQUEST_REJECTED',
       message: `Your application for "${task.title}" was declined by the requester.`,
+      title: `Application Declined: "${task.title}"`,
+      taskTitle: task.title,
     });
-
-    try {
-      const { emitToUser } = await import('../socket.js');
-      emitToUser(application.applicant.toString(), 'notification:new', {
-        notification: rejectNotification,
-        type: 'REQUEST_REJECTED',
-        taskId: task._id.toString(),
-        requestId: application._id.toString(),
-      });
-    } catch {
-      // quiet if socket emission fails
-    }
 
     const updatedTask = await Task.findById(task._id)
       .populate('postedBy', 'name email phone avatarUrl')

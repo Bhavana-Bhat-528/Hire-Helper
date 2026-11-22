@@ -70,8 +70,8 @@ function RequesterPortal() {
     navigate(`/user/requests/${taskId}`);
   };
 
-  const handleViewProviderProfile = (providerId) => {
-    navigate(`/user/providers/${providerId}`);
+  const handleViewProviderProfile = (providerId, taskId) => {
+    navigate(`/user/providers/${providerId}${taskId ? `?taskId=${taskId}` : ''}`);
   };
 
   const handleSelectCategory = (cat) => {
@@ -268,7 +268,7 @@ export default function AppRoutes() {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      
+
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
     </Routes>

@@ -29,11 +29,46 @@ export default function Settings({ showToast }) {
     };
   });
 
-  const [notifPreferences, setNotifPreferences] = useState({
-    emailOnOffer: true,
-    emailOnStatus: true,
-    weeklyDigest: false,
-  });
+  const [notifPreferences, setNotifPreferences] = useState(() => ({
+    inApp: user?.notificationPreferences?.inApp !== false,
+    email: user?.notificationPreferences?.email !== false,
+  }));
+  const [savingNotifs, setSavingNotifs] = useState(false);
+  const [notifSuccess, setNotifSuccess] = useState('');
+
+  useEffect(() => {
+    if (user?.notificationPreferences) {
+      setNotifPreferences({
+        inApp: user.notificationPreferences.inApp !== false,
+        email: user.notificationPreferences.email !== false,
+      });
+    }
+  }, [user?.notificationPreferences]);
+
+  const handleTogglePreference = async (key) => {
+    const nextVal = !notifPreferences[key];
+    const prevVal = notifPreferences[key];
+    const newPrefs = { ...notifPreferences, [key]: nextVal };
+    setNotifPreferences(newPrefs);
+    setSavingNotifs(true);
+    setNotifSuccess('');
+    try {
+      await updateUserProfile({
+        notificationPreferences: newPrefs,
+      });
+      const channelLabel = key === 'inApp' ? 'In-App notifications' : 'Email notifications';
+      const msg = `${channelLabel} ${nextVal ? 'enabled' : 'disabled'}.`;
+      setNotifSuccess(msg);
+      if (showToast) showToast(msg);
+      setTimeout(() => setNotifSuccess(''), 3000);
+    } catch (err) {
+      // Revert UI state on failure
+      setNotifPreferences((prev) => ({ ...prev, [key]: prevVal }));
+      if (showToast) showToast('Failed to save notification preference. Please try again.');
+    } finally {
+      setSavingNotifs(false);
+    }
+  };
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -324,45 +359,36 @@ export default function Settings({ showToast }) {
       <Card className="settings-card">
         <h3 className="settings-section-title">Notification Preferences</h3>
         <p className="settings-section-desc">
-          Control which notifications and real-time alerts you receive.
+          Control which notifications and real-time delivery channels you receive.
         </p>
 
+        {notifSuccess && (
+          <div style={{ background: '#e2f2e8', color: '#135c37', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>
+            {notifSuccess}
+          </div>
+        )}
+
         <div className="toggle-setting-row">
           <div className="toggle-info">
-            <h4>New Provider Offers</h4>
-            <p>Notify me whenever a service provider submits an offer on my requests</p>
+            <h4>In-App Notifications</h4>
+            <p>Receive notifications, bell badge counts, and status updates directly inside Hire-Helper</p>
           </div>
           <Toggle
-            on={notifPreferences.emailOnOffer}
-            onClick={() =>
-              setNotifPreferences((prev) => ({ ...prev, emailOnOffer: !prev.emailOnOffer }))
-            }
+            on={notifPreferences.inApp}
+            disabled={savingNotifs}
+            onClick={() => handleTogglePreference('inApp')}
           />
         </div>
 
         <div className="toggle-setting-row">
           <div className="toggle-info">
-            <h4>Task Progress Updates</h4>
-            <p>Alert me when an assigned provider begins work or marks a task complete</p>
+            <h4>Email Notifications</h4>
+            <p>Receive email alerts when service providers apply, accept, or decline your service requests</p>
           </div>
           <Toggle
-            on={notifPreferences.emailOnStatus}
-            onClick={() =>
-              setNotifPreferences((prev) => ({ ...prev, emailOnStatus: !prev.emailOnStatus }))
-            }
-          />
-        </div>
-
-        <div className="toggle-setting-row">
-          <div className="toggle-info">
-            <h4>Weekly Community Digest</h4>
-            <p>Get a summary of trending service providers and neighborhood tasks</p>
-          </div>
-          <Toggle
-            on={notifPreferences.weeklyDigest}
-            onClick={() =>
-              setNotifPreferences((prev) => ({ ...prev, weeklyDigest: !prev.weeklyDigest }))
-            }
+            on={notifPreferences.email}
+            disabled={savingNotifs}
+            onClick={() => handleTogglePreference('email')}
           />
         </div>
       </Card>
