@@ -1,0 +1,298 @@
+.notifications-page-container {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fadeIn 0.15s ease;
+}
+
+/* Page Header */
+.notifications-header-card {
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: var(--shadow);
+}
+
+.notifications-title-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notifications-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.notifications-heading-row h2 {
+  font-size: 24px;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.notifications-unread-badge {
+  background: var(--coral-soft);
+  color: #A8351E;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.notifications-unread-badge.all-read {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.notifications-subtitle {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.notifications-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Filter Bar */
+.notifications-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Notifications List */
+.notifications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification-card {
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  position: relative;
+}
+
+.notification-card:hover {
+  box-shadow: 0 4px 18px rgba(30, 27, 22, 0.07);
+}
+
+.notification-card.unread {
+  background: #FCFAF6;
+  border-left: 4px solid var(--teal);
+}
+
+.notification-card.read {
+  opacity: 0.88;
+}
+
+.notification-card.is-clickable {
+  cursor: pointer;
+}
+
+.notification-card.is-clickable:hover {
+  border-color: rgba(14, 92, 86, 0.35);
+}
+
+/* Type Icon Chip */
+.notif-type-icon-chip {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.notif-type-icon-chip.received {
+  background: var(--marigold-soft);
+  border-color: #E6C885;
+}
+
+.notif-type-icon-chip.accepted {
+  background: var(--teal-soft);
+  border-color: #A9D5CF;
+}
+
+.notif-type-icon-chip.rejected {
+  background: var(--coral-soft);
+  border-color: #E8B4AB;
+}
+
+.notif-type-icon-chip.completed {
+  background: #E8F5E9;
+  border-color: #A5D6A7;
+}
+
+/* Body / Text Content */
+.notif-main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.notif-message-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.notification-card.read .notif-message-text {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.notif-related-task-tag {
+  font-size: 12px;
+  color: var(--teal-dark);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notif-timestamp-row {
+  font-size: 11px;
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: 2px;
+}
+
+/* Actions Column */
+.notif-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.notif-action-icon-btn {
+  background: none;
+  border: 1px solid transparent;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 14px;
+  transition: all 0.15s ease;
+}
+
+.notif-action-icon-btn:hover {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.notif-action-icon-btn.delete:hover {
+  background: var(--coral-soft);
+  color: #A8351E;
+  border-color: #E8B4AB;
+}
+
+.notif-navigate-arrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Unread indicator dot */
+.notif-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 2px rgba(14, 92, 86, 0.25);
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+/* Empty State Card */
+.notifications-empty-card {
+  padding: 60px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.notifications-empty-icon {
+  font-size: 42px;
+  margin-bottom: 4px;
+}
+
+.notifications-empty-card h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.notifications-empty-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  max-width: 400px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .notifications-header-card {
+    padding: 18px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .notifications-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .notification-card {
+    padding: 14px;
+    gap: 12px;
+  }
+}

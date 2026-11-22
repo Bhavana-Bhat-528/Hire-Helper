@@ -60,11 +60,21 @@ const workerProfileSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const notificationPreferencesSchema = new mongoose.Schema(
+  {
+    inApp: { type: Boolean, default: true },
+    email: { type: Boolean, default: true },
+  },
+  { _id: false }
+);
+
 const notificationsSettingsSchema = new mongoose.Schema(
   {
     directJobRequests: { type: Boolean, default: true },
     applicationUpdates: { type: Boolean, default: true },
     taskReminders: { type: Boolean, default: false },
+    inApp: { type: Boolean, default: true },
+    email: { type: Boolean, default: true },
   },
   { _id: false }
 );
@@ -185,6 +195,10 @@ const userSchema = new mongoose.Schema(
     workerSettings: {
       type: workerSettingsSchema,
       default: () => ({}),
+    },
+    notificationPreferences: {
+      type: notificationPreferencesSchema,
+      default: () => ({ inApp: true, email: true }),
     },
     otp: {
       type: String,

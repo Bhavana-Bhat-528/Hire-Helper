@@ -5,6 +5,9 @@ import {
   getTaskById,
   updateTaskStatus,
   requestProviderForTask,
+  acceptTaskApplication,
+  rejectTaskApplication,
+  reopenTask,
 } from '../controllers/taskController.js';
 import { authMiddleware, authorizeRoles } from '../middleware/auth.js';
 import { uploadSingleImage } from '../middleware/upload.js';
@@ -17,6 +20,9 @@ router.post('/', uploadSingleImage, createTask);
 router.get('/my', getMyTasks);
 router.get('/:id', getTaskById);
 router.patch('/:id/status', updateTaskStatus);
+router.post('/:id/reopen', reopenTask);
 router.post('/:id/request-provider', requestProviderForTask);
+router.post('/:taskId/applications/:requestId/accept', acceptTaskApplication);
+router.post('/:taskId/applications/:requestId/reject', rejectTaskApplication);
 
 export default router;
