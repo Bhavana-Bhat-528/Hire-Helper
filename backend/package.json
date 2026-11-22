@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "seed:demo-flow": "node utils/seedDemoFlow.js",
     "seed:worker-demo": "node utils/seedWorkerDemo.js",
-    "seed:worker-profile": "node utils/seedDevWorkerProfile.js"
+    "seed:worker-profile": "node utils/seedDevWorkerProfile.js",
+    "seed:admin": "node utils/seedAdmin.js"
   },
   "keywords": [],
   "author": "",

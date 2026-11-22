@@ -21,6 +21,16 @@ import WorkerJobDetail from '../pages/worker/WorkerJobDetail.jsx';
 import WorkerRequests from '../pages/worker/WorkerRequests.jsx';
 import WorkerProfile from '../pages/worker/WorkerProfile.jsx';
 import WorkerSettings from '../pages/worker/WorkerSettings.jsx';
+
+// Admin portal
+import AdminLayout from '../components/admin/AdminLayout.jsx';
+import AdminOverview from '../pages/admin/AdminOverview.jsx';
+import AdminUsers from '../pages/admin/AdminUsers.jsx';
+import AdminTasks from '../pages/admin/AdminTasks.jsx';
+import AdminAnalytics from '../pages/admin/AdminAnalytics.jsx';
+import AdminAnnouncements from '../pages/admin/AdminAnnouncements.jsx';
+import AdminActivityLog from '../pages/admin/AdminActivityLog.jsx';
+
 import Login from '../pages/Login.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import Signup from '../pages/Signup.jsx';
@@ -262,6 +272,19 @@ export default function AppRoutes() {
           <Route path="/worker/settings" element={<WorkerSettings />} />
         </Route>
       </Route>
+
+             {/* Admin portal: /admin/* */}
+      <Route element={<ProtectedRoute allowedRole="admin" />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/admin/dashboard" element={<AdminOverview />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/tasks" element={<AdminTasks />} />
+          <Route path="/admin/analytics" element={<AdminAnalytics />} />
+          <Route path="/admin/announcements" element={<AdminAnnouncements />} />
+          <Route path="/admin/activity" element={<AdminActivityLog />} />
+        </Route>
+      </Route> 
 
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
