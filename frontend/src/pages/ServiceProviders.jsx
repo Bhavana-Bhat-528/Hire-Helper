@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import './ServiceProviders.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
@@ -22,9 +23,14 @@ export default function ServiceProviders({
   onViewProviderProfile,
   initialCategory,
 }) {
+  const [searchParams] = useSearchParams();
+  const urlCategory = searchParams.get('category');
+  const resolvedInitialCategory =
+    initialCategory || (CATEGORIES.includes(urlCategory) ? urlCategory : 'All');
+
   const [providers, setProviders] = useState([]);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'All');
+  const [selectedCategory, setSelectedCategory] = useState(resolvedInitialCategory);
   const [locationFilter, setLocationFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

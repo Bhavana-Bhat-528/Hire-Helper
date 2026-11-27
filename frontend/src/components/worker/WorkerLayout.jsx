@@ -174,7 +174,7 @@ export default function WorkerLayout() {
   const closeSidebar = () => setMobileOpen(false);
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (

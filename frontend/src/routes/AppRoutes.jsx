@@ -19,8 +19,11 @@ import WorkerJobDetail from '../pages/worker/WorkerJobDetail.jsx';
 import WorkerRequests from '../pages/worker/WorkerRequests.jsx';
 import WorkerProfile from '../pages/worker/WorkerProfile.jsx';
 import WorkerSettings from '../pages/worker/WorkerSettings.jsx';
+// Public
+import LandingPage from '../pages/LandingPage.jsx';
 import Login from '../pages/Login.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import Signup from '../pages/Signup.jsx';
 import VerifyEmail from '../pages/VerifyEmail.jsx';
 import ForgotPassword from '../pages/ForgotPassword.jsx';
@@ -182,18 +185,29 @@ function ProviderProfileWrapper({ showToast, onNavigate }) {
 // The landing page has not been built yet. When it is ready it will replace
 // the Navigate redirect at '/'. Until then, '/' goes to the requester feed.
 
+function PublicHomeRoute() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="route-loading" aria-live="polite" aria-label="Loading session">
+        <div className="route-loading-spinner" />
+      </div>
+    );
+  }
+
+  if (user) {
+    const home = user.role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
+    return <Navigate to={home} replace />;
+  }
+
+  return <LandingPage />;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
-      {/*
-       * Root — sends to the requester portal feed.
-       *
-       * This preserves the original application behaviour at '/'.
-       * There is NO role-based redirect here. The RootRedirect component
-       * that was previously redirecting jobseeker-role users to
-       * /worker/dashboard has been removed — that was the cause of Issue 1.
-       */}
-      <Route path="/" element={<Navigate to="/user/feed" replace />} />
+      <Route path="/" element={<PublicHomeRoute />} />
 
       {/* Requester portal — all /user/* sub-pages */}
       <Route element={<ProtectedRoute allowedRole="business" />}>

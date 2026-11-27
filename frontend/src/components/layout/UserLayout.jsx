@@ -76,7 +76,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const getPageTitle = () => {

@@ -289,7 +289,7 @@ export default function WorkerSettings({ showToast }) {
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const accountInfo = account || user;
