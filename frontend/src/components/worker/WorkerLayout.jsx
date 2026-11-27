@@ -65,6 +65,17 @@ const NAV_ITEMS = [
     ready: true,
   },
   {
+    label: 'Notifications',
+    to: '/worker/notifications',
+    icon: (
+      <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
+    ),
+    ready: true,
+  },
+  {
     label: 'Settings',
     to: '/worker/settings',
     icon: (
@@ -83,6 +94,7 @@ const PAGE_TITLES = {
   '/worker/requests': 'Incoming Requests',
   '/worker/schedule': 'My Schedule',
   '/worker/profile': 'My Profile',
+  '/worker/notifications': 'Notifications',
   '/worker/settings': 'Settings',
 };
 
@@ -224,6 +236,9 @@ export default function WorkerLayout() {
             >
               {item.icon}
               <span>{item.label}</span>
+              {item.label === 'Notifications' && unreadCount > 0 && (
+                <span className="worker-nav-badge" aria-label={`${unreadCount} unread`}>{unreadCount}</span>
+              )}
               {!item.ready && (
                 <span className="worker-nav-soon-tag" aria-label="Coming soon">Soon</span>
               )}
@@ -308,15 +323,64 @@ export default function WorkerLayout() {
                       No notifications yet.
                     </p>
                   ) : (
-                    notifications.slice(0, 10).map((n) => (
-                      <div key={n._id || n.id} className={`worker-notif-item${n.isRead ? ' read' : ''}`}>
-                        <div>{n.message}</div>
-                        <div className="worker-notif-date">
-                          {new Date(n.createdAt).toLocaleDateString()} at{' '}
-                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    <>
+                      {notifications.slice(0, 5).map((n) => (
+                        <div
+                          key={n._id || n.id}
+                          className={`worker-notif-item${n.isRead ? ' read' : ' unread'}`}
+                          onClick={async () => {
+                            if (!n.isRead && (n._id || n.id)) {
+                              try {
+                                await api.patch(`/notifications/${n._id || n.id}/read`, {});
+                                setNotifications((prev) =>
+                                  prev.map((item) =>
+                                    (item._id || item.id) === (n._id || n.id)
+                                      ? { ...item, isRead: true }
+                                      : item
+                                  )
+                                );
+                                setUnreadCount((c) => Math.max(0, c - 1));
+                              } catch {
+                                // quiet
+                              }
+                            }
+                            if (n.relatedRequest) {
+                              navigate('/worker/requests');
+                            } else if (n.relatedTask) {
+                              const relId = typeof n.relatedTask === 'object' ? (n.relatedTask._id || n.relatedTask.id) : n.relatedTask;
+                              navigate(`/worker/jobs/${relId}`);
+                            } else {
+                              navigate('/worker/notifications');
+                            }
+                            setNotifOpen(false);
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                            {!n.isRead && <span className="worker-notif-dot" aria-hidden="true" />}
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontWeight: n.isRead ? 400 : 600 }}>{n.message}</div>
+                              <div className="worker-notif-date">
+                                {new Date(n.createdAt).toLocaleDateString()} at{' '}
+                                {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                            </div>
+                          </div>
                         </div>
+                      ))}
+                      <div className="worker-notif-dropdown-footer">
+                        <button
+                          type="button"
+                          className="worker-notif-view-all-btn"
+                          onClick={() => {
+                            navigate('/worker/notifications');
+                            setNotifOpen(false);
+                          }}
+                        >
+                          View All Notifications &rarr;
+                        </button>
                       </div>
-                    ))
+                    </>
                   )}
                 </div>
               )}

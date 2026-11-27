@@ -1,16 +1,21 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import './ProviderProfile.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import Input from '../components/common/Input/Input.jsx';
 import api from '../utils/api.js';
+import { formatINR } from '../utils/currency.js';
 
 export default function ProviderProfile({
   providerId,
   onNavigate,
   showToast,
 }) {
+  const [searchParams] = useSearchParams();
+  const queryTaskId = searchParams.get('taskId') || '';
+
   const [provider, setProvider] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,15 +29,28 @@ export default function ProviderProfile({
   const [modalError, setModalError] = useState(null);
 
   useEffect(() => {
-    async function loadProvider() {
+    async function loadData() {
       try {
         setLoading(true);
         setError(null);
-        const data = await api.get(`/providers/${providerId}`);
-        if (data && data.provider) {
-          setProvider(data.provider);
+        const [provRes, tasksRes] = await Promise.allSettled([
+          api.get(`/providers/${providerId}`),
+          api.get('/tasks/my?status=Open'),
+        ]);
+
+        if (provRes.status === 'fulfilled' && provRes.value && provRes.value.provider) {
+          setProvider(provRes.value.provider);
         } else {
-          setError('Provider not found');
+          setError(provRes.status === 'rejected' ? provRes.reason?.message : 'Provider not found');
+        }
+
+        if (tasksRes.status === 'fulfilled' && tasksRes.value && tasksRes.value.tasks) {
+          const loaded = tasksRes.value.tasks;
+          setOpenTasks(loaded);
+          if (loaded.length > 0) {
+            const matched = queryTaskId && loaded.find((t) => (t._id || t.id)?.toString() === queryTaskId);
+            setSelectedTaskId(matched ? (matched._id || matched.id) : (loaded[0]._id || loaded[0].id));
+          }
         }
       } catch (err) {
         console.error('Error loading provider profile:', err);
@@ -42,9 +60,9 @@ export default function ProviderProfile({
       }
     }
     if (providerId) {
-      loadProvider();
+      loadData();
     }
-  }, [providerId]);
+  }, [providerId, queryTaskId]);
 
   const handleOpenRequestModal = async () => {
     setModalError(null);
@@ -54,7 +72,12 @@ export default function ProviderProfile({
       if (data && data.tasks) {
         setOpenTasks(data.tasks);
         if (data.tasks.length > 0) {
-          setSelectedTaskId(data.tasks[0]._id || data.tasks[0].id);
+          const matched = queryTaskId && data.tasks.find((t) => (t._id || t.id)?.toString() === queryTaskId);
+          if (matched) {
+            setSelectedTaskId(matched._id || matched.id);
+          } else if (!selectedTaskId) {
+            setSelectedTaskId(data.tasks[0]._id || data.tasks[0].id);
+          }
         }
       }
     } catch (e) {
@@ -66,6 +89,16 @@ export default function ProviderProfile({
   const handleSendRequest = async (e) => {
     e.preventDefault();
     if (!selectedTaskId || !provider) return;
+
+    if (
+      selectedTaskInteraction?.status === 'rejected' &&
+      selectedTaskInteraction?.requestType === 'direct_invitation'
+    ) {
+      setModalError(
+        `${provider.name} has previously declined this task request. You cannot send another request to this provider for the same task.`
+      );
+      return;
+    }
 
     try {
       setSubmittingRequest(true);
@@ -103,6 +136,27 @@ export default function ProviderProfile({
   const selectedTask = openTasks.find(
     (t) => (t._id || t.id) === selectedTaskId
   );
+
+  const targetProvId = (provider?._id || provider?.id)?.toString();
+  const selectedTaskInteraction = selectedTask?.applicants?.find((app) => {
+    const applicantId = (app.applicant?._id || app.applicant?.id || app.applicant)?.toString();
+    return applicantId === targetProvId;
+  });
+
+  const singleTask = openTasks.length === 1 ? openTasks[0] : null;
+  const singleTaskInteraction = singleTask?.applicants?.find((app) => {
+    const applicantId = (app.applicant?._id || app.applicant?.id || app.applicant)?.toString();
+    return applicantId === targetProvId;
+  });
+  const hasSingleTaskIncomingApplication = singleTaskInteraction?.requestType === 'worker_application';
+  const isSingleTaskDeclined =
+    singleTaskInteraction?.status === 'rejected' &&
+    singleTaskInteraction?.requestType === 'direct_invitation';
+  const isSingleTaskPending =
+    singleTaskInteraction?.status === 'pending' &&
+    singleTaskInteraction?.requestType === 'direct_invitation';
+  const isSingleTaskAccepted =
+    singleTaskInteraction?.status === 'accepted';
 
   if (loading) {
     return (
@@ -159,9 +213,91 @@ export default function ProviderProfile({
         </div>
 
         <div>
-          <Button variant="primary" onClick={handleOpenRequestModal}>
-            Request Service
-          </Button>
+          {hasSingleTaskIncomingApplication ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: singleTaskInteraction.status === 'pending' ? 'var(--marigold-soft)' : '#e2f2e8',
+                  color: singleTaskInteraction.status === 'pending' ? '#8A5A0A' : '#135c37',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 650,
+                  border: '1px solid currentColor',
+                }}
+              >
+                {singleTaskInteraction.status === 'pending'
+                  ? 'Application Pending'
+                  : singleTaskInteraction.status === 'accepted'
+                  ? 'Application Accepted'
+                  : 'Application Declined'}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => onNavigate('my-requests')}>
+                Review in My Requests
+              </Button>
+            </div>
+          ) : isSingleTaskDeclined ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: '#ffebee',
+                  color: '#c62828',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  border: '1px solid #ef9a9a',
+                }}
+              >
+                Request Declined
+              </span>
+              <span style={{ fontSize: '12px', color: 'var(--ink-soft)' }}>
+                {provider.name} previously declined your request
+              </span>
+            </div>
+          ) : isSingleTaskPending ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: 'var(--marigold-soft)',
+                  color: '#8A5A0A',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 650,
+                  border: '1px solid currentColor',
+                }}
+              >
+                Request Pending
+              </span>
+              <Button variant="outline" size="sm" onClick={() => onNavigate('my-requests')}>
+                Track in My Requests
+              </Button>
+            </div>
+          ) : isSingleTaskAccepted ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <span
+                style={{
+                  background: '#e2f2e8',
+                  color: '#135c37',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  fontSize: '12px',
+                  fontWeight: 650,
+                  border: '1px solid currentColor',
+                }}
+              >
+                Assigned to Task
+              </span>
+              <Button variant="outline" size="sm" onClick={() => onNavigate('my-requests')}>
+                View in My Requests
+              </Button>
+            </div>
+          ) : (
+            <Button variant="primary" onClick={handleOpenRequestModal}>
+              Request Service
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -276,54 +412,262 @@ export default function ProviderProfile({
                   onChange={(e) => setSelectedTaskId(e.target.value)}
                   required
                 >
-                  {openTasks.map((t) => (
-                    <option key={t._id || t.id} value={t._id || t.id}>
-                      {t.title} ({t.category} - ${t.budget})
-                    </option>
-                  ))}
+                  {openTasks.map((t) => {
+                    const tInter = t.applicants?.find((app) => {
+                      const applicantId = (app.applicant?._id || app.applicant?.id || app.applicant)?.toString();
+                      return applicantId === targetProvId;
+                    });
+                    let suffix = '';
+                    if (tInter) {
+                      if (tInter.requestType === 'worker_application') {
+                        suffix = tInter.status === 'pending' ? ' — [Application Pending]' : ` — [Application: ${tInter.status}]`;
+                      } else {
+                        suffix =
+                          tInter.status === 'pending'
+                            ? ' — [Request Sent: Pending]'
+                            : tInter.status === 'rejected'
+                            ? ' — [Request Declined]'
+                            : ` — [Request: ${tInter.status}]`;
+                      }
+                    }
+                    return (
+                      <option key={t._id || t.id} value={t._id || t.id}>
+                        {t.title} ({t.category} - {formatINR(t.budget)}){suffix}
+                      </option>
+                    );
+                  })}
                 </Input>
 
                 {selectedTask && (
                   <div className="task-summary-preview">
                     <strong>{selectedTask.title}</strong>
                     <div>🏷️ Category: {selectedTask.category}</div>
-                    <div>💰 Budget: ${selectedTask.budget}</div>
+                    <div>💰 Budget: {formatINR(selectedTask.budget)}</div>
                     <div>📍 Location: {selectedTask.location || 'Local / Not specified'}</div>
                     <div style={{ color: 'var(--ink-soft)', marginTop: '4px' }}>
                       {selectedTask.description.slice(0, 100)}
                       {selectedTask.description.length > 100 ? '...' : ''}
                     </div>
+
+                    {/* Selected Task Interaction Status Indication */}
+                    {selectedTaskInteraction && (
+                      <div
+                        style={{
+                          marginTop: '12px',
+                          padding: '12px 14px',
+                          borderRadius: '8px',
+                          border: '1px solid',
+                          borderColor:
+                            selectedTaskInteraction.status === 'pending'
+                              ? '#e0aa3e'
+                              : selectedTaskInteraction.status === 'accepted'
+                              ? '#2e7d32'
+                              : '#c62828',
+                          background:
+                            selectedTaskInteraction.status === 'pending'
+                              ? 'var(--marigold-soft)'
+                              : selectedTaskInteraction.status === 'accepted'
+                              ? '#e8f5e9'
+                              : 'var(--coral-soft)',
+                          color: 'var(--ink)',
+                          fontSize: '13px',
+                          lineHeight: '1.5',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                          <strong
+                            style={{
+                              textTransform: 'uppercase',
+                              fontSize: '11px',
+                              letterSpacing: '0.04em',
+                              padding: '2px 8px',
+                              borderRadius: '12px',
+                              background: '#fff',
+                              fontWeight: 700,
+                              color:
+                                selectedTaskInteraction.status === 'pending'
+                                  ? '#8A5A0A'
+                                  : selectedTaskInteraction.status === 'accepted'
+                                  ? '#135c37'
+                                  : '#c62828',
+                            }}
+                          >
+                            {selectedTaskInteraction.requestType === 'worker_application'
+                              ? selectedTaskInteraction.status === 'pending'
+                                ? 'Application Pending'
+                                : selectedTaskInteraction.status === 'accepted'
+                                ? 'Application Accepted'
+                                : 'Application Declined'
+                              : selectedTaskInteraction.status === 'pending'
+                              ? 'Request Pending'
+                              : selectedTaskInteraction.status === 'accepted'
+                              ? 'Request Accepted'
+                              : 'Request Declined'}
+                          </strong>
+                        </div>
+                        {selectedTaskInteraction.requestType === 'worker_application' ? (
+                          <div>
+                            {selectedTaskInteraction.status === 'pending' && (
+                              <>
+                                <strong>{provider.name}</strong> has already applied for this task. You can review and accept or decline their application directly in My Requests.
+                              </>
+                            )}
+                            {selectedTaskInteraction.status === 'accepted' && (
+                              <>
+                                <strong>{provider.name}</strong> has already been accepted and assigned to this task.
+                              </>
+                            )}
+                            {selectedTaskInteraction.status === 'rejected' && (
+                              <>
+                                You previously declined <strong>{provider.name}</strong>'s application for this task.
+                              </>
+                            )}
+                          </div>
+                        ) : (
+                          <div>
+                            {selectedTaskInteraction.status === 'pending' && (
+                              <>
+                                You have already sent a service request to <strong>{provider.name}</strong> for this task. Waiting for their response.
+                              </>
+                            )}
+                            {selectedTaskInteraction.status === 'accepted' && (
+                              <>
+                                <strong>{provider.name}</strong> accepted your request for this task.
+                              </>
+                            )}
+                            {selectedTaskInteraction.status === 'rejected' && (
+                              <div style={{ color: '#c62828', fontWeight: 500 }}>
+                                <strong>{provider.name}</strong> previously declined your request for this task. You cannot send another request to this provider for the same task. You may choose another task above or request another service provider.
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
-                <Input
-                  as="textarea"
-                  rows={3}
-                  label="Message to Provider (Optional)"
-                  placeholder={`Hi ${provider.name}, I would love for you to help with this task. Please let me know your availability!`}
-                  value={requestMessage}
-                  onChange={(e) => setRequestMessage(e.target.value)}
-                />
+                {/* Modal action buttons based on task interaction status */}
+                {selectedTaskInteraction?.requestType === 'worker_application' ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsModalOpen(false)}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="accent"
+                      size="sm"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onNavigate('my-requests');
+                      }}
+                    >
+                      Review in My Requests &rarr;
+                    </Button>
+                  </div>
+                ) : selectedTaskInteraction?.requestType === 'direct_invitation' && selectedTaskInteraction.status === 'pending' ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsModalOpen(false)}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onNavigate('my-requests');
+                      }}
+                    >
+                      Track in My Requests &rarr;
+                    </Button>
+                  </div>
+                ) : selectedTaskInteraction?.requestType === 'direct_invitation' && selectedTaskInteraction.status === 'rejected' ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsModalOpen(false)}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onNavigate('providers');
+                      }}
+                    >
+                      Browse Other Providers &rarr;
+                    </Button>
+                  </div>
+                ) : selectedTaskInteraction?.status === 'accepted' ? (
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsModalOpen(false)}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onNavigate('my-requests');
+                      }}
+                    >
+                      View in My Requests &rarr;
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <Input
+                      as="textarea"
+                      rows={3}
+                      label="Message to Provider (Optional)"
+                      placeholder={`Hi ${provider.name}, I would love for you to help with this task. Please let me know your availability!`}
+                      value={requestMessage}
+                      onChange={(e) => setRequestMessage(e.target.value)}
+                    />
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={submittingRequest}
-                    onClick={() => setIsModalOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={submittingRequest || !selectedTaskId}
-                  >
-                    {submittingRequest ? 'Sending Request...' : 'Send Request to Provider'}
-                  </Button>
-                </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={submittingRequest}
+                        onClick={() => setIsModalOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        disabled={submittingRequest || !selectedTaskId}
+                      >
+                        {submittingRequest ? 'Sending Request...' : 'Send Request to Provider'}
+                      </Button>
+                    </div>
+                  </>
+                )}
               </form>
             )}
           </div>

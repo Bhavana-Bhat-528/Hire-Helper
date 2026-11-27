@@ -5,7 +5,10 @@ import api from '../utils/api.js';
 import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 const PHONE_RE = /^\+?[1-9]\d{7,14}$/;
-const homeForRole = (role) => (role === 'jobseeker' ? '/worker/dashboard' : '/user/feed');
+const homeForRole = (role) => {
+    if (role === 'admin') return '/admin/dashboard';
+    return role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
+};
 const ROLES = [
     {
         value: 'business',

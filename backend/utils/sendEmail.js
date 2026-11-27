@@ -8,6 +8,9 @@ const getTransporter = () => {
     if (!transporter) {    
          const port = Number(process.env.SMTP_PORT) || 587;
          transporter = nodemailer.createTransport({
+            pool: true,
+            maxConnections: 3,
+            maxMessages: 100,
             host : process.env.SMTP_HOST,
             port,
             secure : port === 465,

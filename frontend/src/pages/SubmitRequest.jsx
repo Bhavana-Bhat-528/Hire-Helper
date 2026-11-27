@@ -48,7 +48,7 @@ export default function SubmitRequest({
       description: '',
       budget: '',
       deadline: getInitialDeadline(),
-      location: '',
+      location: user?.location || '',
       imageUrl: '',
     };
   });
@@ -57,6 +57,18 @@ export default function SubmitRequest({
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
+
+  // Auto-populate location from profile if not yet set
+  useEffect(() => {
+    if (user?.location && !formData.location) {
+      setFormData((prev) => {
+        if (!prev.location) {
+          return { ...prev, location: user.location };
+        }
+        return prev;
+      });
+    }
+  }, [user?.location]);
 
   // Photo upload state
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -111,9 +123,9 @@ export default function SubmitRequest({
     }
 
     if (formData.budget === '' || formData.budget === null) {
-      newErrors.budget = 'Please enter an estimated budget';
+      newErrors.budget = 'Please enter an estimated budget in INR (₹)';
     } else if (Number(formData.budget) < 0 || isNaN(Number(formData.budget))) {
-      newErrors.budget = 'Budget must be a non-negative number';
+      newErrors.budget = 'Budget must be a non-negative amount in INR (₹)';
     }
 
     if (!formData.deadline) {
@@ -123,6 +135,10 @@ export default function SubmitRequest({
       if (isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
         newErrors.deadline = 'Deadline must be in the future (at least 1 hour from now)';
       }
+    }
+
+    if (!formData.location || !formData.location.trim()) {
+      newErrors.location = 'Service location or neighborhood is required';
     }
 
     setErrors(newErrors);
@@ -325,15 +341,15 @@ export default function SubmitRequest({
 
             {/* Budget */}
             <Input
-              label="Estimated Budget ($ USD) *"
+              label="Estimated Budget (₹ INR) *"
               type="number"
               min="0"
-              step="5"
-              placeholder="e.g. 150"
+              step="50"
+              placeholder="e.g. 1500"
               value={formData.budget}
               onChange={(e) => handleChange('budget', e.target.value)}
               error={errors.budget}
-              helperText="Estimated price for work and materials"
+              helperText="Estimated price in Indian Rupees (₹) for work and materials"
               required
             />
           </div>
@@ -365,12 +381,14 @@ export default function SubmitRequest({
 
             {/* Location */}
             <Input
-              label="Service Location or Neighborhood"
+              label="Service Location or Neighborhood *"
               type="text"
               placeholder="e.g. Downtown, 4th Ave Apt 5B"
               value={formData.location}
               onChange={(e) => handleChange('location', e.target.value)}
-              helperText="Providers use this to check service area"
+              error={errors.location}
+              required
+              helperText="Providers use this to check service area (prefilled from profile if available)"
             />
           </div>
 
@@ -420,7 +438,7 @@ export default function SubmitRequest({
                     )}
                   </div>
                   <p className="photo-preview-hint">This photo will be displayed to providers viewing your request.</p>
-                  
+
                   <div className="photo-preview-actions">
                     <Button
                       type="button"

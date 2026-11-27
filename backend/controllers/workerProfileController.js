@@ -192,6 +192,8 @@ const DEFAULT_WORKER_SETTINGS = {
     directJobRequests: true,
     applicationUpdates: true,
     taskReminders: false,
+    inApp: true,
+    email: true,
   },
   jobPreferences: {
     preferredCategories: [],
@@ -278,6 +280,8 @@ function normalizeWorkerSettings(rawSettings = {}) {
       directJobRequests: Boolean(notifications.directJobRequests),
       applicationUpdates: Boolean(notifications.applicationUpdates),
       taskReminders: Boolean(notifications.taskReminders),
+      inApp: notifications.inApp !== false,
+      email: notifications.email !== false,
     },
     jobPreferences: {
       preferredCategories: normalizeStringArray(jobPreferences.preferredCategories, 20, 80).filter((item) =>
@@ -325,9 +329,9 @@ function sanitizeWorkerSettings(payload) {
     if (!notifications || typeof notifications !== 'object' || Array.isArray(notifications)) {
       throw new ProfileInputError('Notification settings must be an object.');
     }
-    assertAllowedKeys(notifications, new Set(['directJobRequests', 'applicationUpdates', 'taskReminders']), 'notification settings');
+    assertAllowedKeys(notifications, new Set(['directJobRequests', 'applicationUpdates', 'taskReminders', 'inApp', 'email']), 'notification settings');
     sanitized.notifications = {};
-    const allowedNotifications = ['directJobRequests', 'applicationUpdates', 'taskReminders'];
+    const allowedNotifications = ['directJobRequests', 'applicationUpdates', 'taskReminders', 'inApp', 'email'];
     for (const key of allowedNotifications) {
       if (key in notifications) {
         if (typeof notifications[key] !== 'boolean') {
@@ -595,6 +599,13 @@ export const updateWorkerSettings = async (req, res) => {
 
     user.workerSettings = merged;
     user.markModified('workerSettings');
+    if (merged.notifications) {
+      user.notificationPreferences = {
+        inApp: merged.notifications.inApp !== false,
+        email: merged.notifications.email !== false,
+      };
+      user.markModified('notificationPreferences');
+    }
     await user.save();
     return res.json({ ...buildSettingsPayload(user), message: 'Saved Successfully' });
   } catch (error) {

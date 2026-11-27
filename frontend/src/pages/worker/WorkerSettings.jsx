@@ -13,6 +13,8 @@ const DEFAULT_SETTINGS = {
     directJobRequests: true,
     applicationUpdates: true,
     taskReminders: false,
+    inApp: true,
+    email: true,
   },
   jobPreferences: {
     preferredCategories: [],
@@ -319,6 +321,36 @@ export default function WorkerSettings({ showToast }) {
           </div>
 
           <div className="ws-toggle-list">
+            <label className="ws-toggle-row">
+              <span>
+                <strong>In-App Notifications</strong>
+                <small>Receive notifications and real-time alerts inside the portal.</small>
+              </span>
+              <button
+                type="button"
+                className={`ws-toggle ${settings.notifications.inApp !== false ? 'on' : 'off'}`}
+                onClick={() => updateSetting('notifications', 'inApp', settings.notifications.inApp === false)}
+                aria-label="Toggle in-app notifications"
+              >
+                <span />
+              </button>
+            </label>
+
+            <label className="ws-toggle-row">
+              <span>
+                <strong>Email Notifications</strong>
+                <small>Receive email alerts for job invitations, application responses, and task updates.</small>
+              </span>
+              <button
+                type="button"
+                className={`ws-toggle ${settings.notifications.email !== false ? 'on' : 'off'}`}
+                onClick={() => updateSetting('notifications', 'email', settings.notifications.email === false)}
+                aria-label="Toggle email notifications"
+              >
+                <span />
+              </button>
+            </label>
+
             <label className="ws-toggle-row">
               <span>
                 <strong>New job invitations</strong>

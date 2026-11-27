@@ -23,10 +23,11 @@ export default function ServiceProviders({
   onViewProviderProfile,
   initialCategory,
 }) {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const urlCategory = searchParams.get('category');
   const resolvedInitialCategory =
     initialCategory || (CATEGORIES.includes(urlCategory) ? urlCategory : 'All');
+  const queryTaskId = searchParams.get('taskId') || '';
 
   const [providers, setProviders] = useState([]);
   const [search, setSearch] = useState('');
@@ -34,6 +35,27 @@ export default function ServiceProviders({
   const [locationFilter, setLocationFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const [openTasks, setOpenTasks] = useState([]);
+  const [selectedTaskId, setSelectedTaskId] = useState(queryTaskId);
+
+  // Fetch user's open tasks to identify requested/declined providers
+  useEffect(() => {
+    async function fetchUserOpenTasks() {
+      try {
+        const data = await api.get('/tasks/my?status=Open');
+        if (data && data.tasks) {
+          setOpenTasks(data.tasks);
+          if (!queryTaskId && data.tasks.length === 1) {
+            setSelectedTaskId(data.tasks[0]._id || data.tasks[0].id);
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load user open tasks in ServiceProviders:', err.message);
+      }
+    }
+    fetchUserOpenTasks();
+  }, [queryTaskId]);
 
   const fetchProviders = useCallback(async () => {
     try {
@@ -62,9 +84,13 @@ export default function ServiceProviders({
 
   const handleProviderClick = (providerId) => {
     if (onViewProviderProfile) {
-      onViewProviderProfile(providerId);
+      onViewProviderProfile(providerId, selectedTaskId || undefined);
     }
   };
+
+  const activeTask = openTasks.find(
+    (t) => (t._id || t.id)?.toString() === selectedTaskId?.toString()
+  );
 
   return (
     <div className="providers-page-container">
@@ -105,6 +131,51 @@ export default function ServiceProviders({
             </FilterPill>
           ))}
         </div>
+
+        {openTasks.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', background: 'var(--bg)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--line)' }}>
+            <span style={{ fontSize: '13px', fontWeight: 650, color: 'var(--ink)' }}>
+              Check availability for task:
+            </span>
+            <select
+              value={selectedTaskId}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedTaskId(val);
+                if (val) {
+                  setSearchParams({ taskId: val });
+                } else {
+                  setSearchParams({});
+                }
+              }}
+              style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--line)', background: '#fff', fontSize: '13px', flex: 1, minWidth: '220px', maxWidth: '380px' }}
+            >
+              <option value="">All Tasks / General Discovery</option>
+              {openTasks.map((t) => (
+                <option key={t._id || t.id} value={t._id || t.id}>
+                  {t.title} (₹{t.budget})
+                </option>
+              ))}
+            </select>
+            {selectedTaskId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTaskId('');
+                  setSearchParams({});
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--teal)', fontSize: '12px', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                Clear Task Filter
+              </button>
+            )}
+            {activeTask && (
+              <span style={{ fontSize: '12px', color: 'var(--ink-soft)', marginLeft: 'auto' }}>
+                Showing request eligibility for: <strong>{activeTask.title}</strong>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Grid of Providers */}
@@ -150,6 +221,15 @@ export default function ServiceProviders({
                   .slice(0, 2)
               : 'SP';
 
+            const targetPId = pId.toString();
+            const pInteraction = activeTask?.applicants?.find((app) => {
+              const applicantId = (app.applicant?._id || app.applicant?.id || app.applicant)?.toString();
+              return applicantId === targetPId;
+            });
+            const isDeclined = pInteraction?.status === 'rejected' && pInteraction?.requestType === 'direct_invitation';
+            const isPending = pInteraction?.status === 'pending';
+            const isAccepted = pInteraction?.status === 'accepted';
+
             return (
               <Card
                 key={pId}
@@ -170,24 +250,77 @@ export default function ServiceProviders({
                       )}
                       {p.isVerified ? 'Verified Provider' : 'Service Provider'}
                     </div>
+
+                    {/* Task-specific relationship badges */}
+                    {isDeclined && (
+                      <span
+                        style={{
+                          background: '#ffebee',
+                          color: '#c62828',
+                          border: '1px solid #ef9a9a',
+                          padding: '2px 8px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          display: 'inline-block',
+                          marginTop: '4px',
+                        }}
+                      >
+                        Request Declined
+                      </span>
+                    )}
+                    {isPending && (
+                      <span
+                        style={{
+                          background: 'var(--marigold-soft)',
+                          color: '#8A5A0A',
+                          border: '1px solid #e0c58a',
+                          padding: '2px 8px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          display: 'inline-block',
+                          marginTop: '4px',
+                        }}
+                      >
+                        Request Pending
+                      </span>
+                    )}
+                    {isAccepted && (
+                      <span
+                        style={{
+                          background: '#e2f2e8',
+                          color: '#135c37',
+                          border: '1px solid #95d5b2',
+                          padding: '2px 8px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          display: 'inline-block',
+                          marginTop: '4px',
+                        }}
+                      >
+                        Accepted
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                  <div className="provider-professional-info">
-                    <strong>{p.workerProfile?.professionalTitle || 'Skilled Service Provider'}</strong>
-                    <span>{[p.workerProfile?.city, p.workerProfile?.state].filter(Boolean).join(', ') || 'Location not provided'}</span>
-                    <span className={`provider-availability${p.workerProfile?.isAvailable === false ? ' is-unavailable' : ''}`}>
-                      {p.workerProfile?.isAvailable === false ? 'Unavailable' : 'Available for work'}
-                    </span>
-                    {p.workerProfile?.skills?.length > 0 && (
-                      <div className="provider-skill-list">
-                        {p.workerProfile.skills.slice(0, 4).map((skill) => <span key={skill}>{skill}</span>)}
-                        {p.workerProfile.skills.length > 4 && <span>+{p.workerProfile.skills.length - 4}</span>}
-                      </div>
-                    )}
-                  </div>
+                <div className="provider-professional-info">
+                  <strong>{p.workerProfile?.professionalTitle || 'Skilled Service Provider'}</strong>
+                  <span>{[p.workerProfile?.city, p.workerProfile?.state].filter(Boolean).join(', ') || 'Location not provided'}</span>
+                  <span className={`provider-availability${p.workerProfile?.isAvailable === false ? ' is-unavailable' : ''}`}>
+                    {p.workerProfile?.isAvailable === false ? 'Unavailable' : 'Available for work'}
+                  </span>
+                  {p.workerProfile?.skills?.length > 0 && (
+                    <div className="provider-skill-list">
+                      {p.workerProfile.skills.slice(0, 4).map((skill) => <span key={skill}>{skill}</span>)}
+                      {p.workerProfile.skills.length > 4 && <span>+{p.workerProfile.skills.length - 4}</span>}
+                    </div>
+                  )}
+                </div>
 
-                  <div className="provider-stats-strip">
+                <div className="provider-stats-strip">
                   <div className="prov-stat-item">
                     <span className="prov-stat-num">{p.stats?.completedTasks || 0}</span>
                     <span style={{ color: 'var(--ink-soft)' }}>Jobs Completed</span>
@@ -199,17 +332,37 @@ export default function ServiceProviders({
                 </div>
 
                 <div className="provider-card-actions">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    style={{ flex: 1 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleProviderClick(pId);
-                    }}
-                  >
-                    View Full Profile &rarr;
-                  </Button>
+                  {isDeclined ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      style={{
+                        flex: 1,
+                        background: '#fff8f8',
+                        borderColor: '#ef9a9a',
+                        color: '#c62828',
+                        fontWeight: 600,
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleProviderClick(pId);
+                      }}
+                    >
+                      Request Declined (View Profile) &rarr;
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      style={{ flex: 1 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleProviderClick(pId);
+                      }}
+                    >
+                      View Full Profile &rarr;
+                    </Button>
+                  )}
                 </div>
               </Card>
             );

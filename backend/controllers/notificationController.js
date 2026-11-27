@@ -2,10 +2,20 @@ import Notification from '../models/Notification.js';
 
 export const getMyNotifications = async (req, res) => {
   try {
-    const notifications = await Notification.find({ user: req.user._id })
+    const limit = req.query.limit ? parseInt(req.query.limit) : 50;
+    const query = { user: req.user._id };
+
+    if (req.query.isRead === 'true') {
+      query.isRead = true;
+    } else if (req.query.isRead === 'false') {
+      query.isRead = false;
+    }
+
+    const notifications = await Notification.find(query)
       .sort({ createdAt: -1 })
-      .limit(30)
-      .populate('relatedTask', 'title status');
+      .limit(limit)
+      .populate('relatedTask', 'title status')
+      .populate('relatedRequest', 'status requestType proposedPrice');
 
     const unreadCount = await Notification.countDocuments({
       user: req.user._id,
@@ -56,5 +66,33 @@ export const markAllNotificationsRead = async (req, res) => {
   } catch (error) {
     console.error('Error marking all notifications as read:', error);
     res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const deleteNotification = async (req, res) => {
+  try {
+    const notification = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user._id,
+    });
+
+    if (!notification) {
+      return res.status(404).json({ message: 'Notification not found' });
+    }
+
+    res.json({ success: true, message: 'Notification deleted' });
+  } catch (error) {
+    console.error('Error deleting notification:', error);
+    res.status(500).json({ message: 'Server error while deleting notification' });
+  }
+};
+
+export const clearAllNotifications = async (req, res) => {
+  try {
+    await Notification.deleteMany({ user: req.user._id });
+    res.json({ success: true, message: 'All notifications cleared' });
+  } catch (error) {
+    console.error('Error clearing notifications:', error);
+    res.status(500).json({ message: 'Server error while clearing notifications' });
   }
 };

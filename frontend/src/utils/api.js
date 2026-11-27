@@ -107,7 +107,11 @@ export const api = {
   get: (endpoint) => request(endpoint, { method: 'GET' }),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body: optionsBody(body) }),
   patch: (endpoint, body) => request(endpoint, { method: 'PATCH', body: optionsBody(body) }),
-  delete: (endpoint) => request(endpoint, { method: 'DELETE' }),
+  delete: (endpoint, body) =>
+    request(endpoint, {
+      method: 'DELETE',
+      ...(body !== undefined ? { body: optionsBody(body) } : {}),
+    }),
   upload: (endpoint, formData) => request(endpoint, { method: 'POST', body: formData }),
 };
 

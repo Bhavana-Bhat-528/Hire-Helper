@@ -7,9 +7,11 @@ import WorkerLayout from '../components/worker/WorkerLayout.jsx';
 // Requester pages (existing — receive onNavigate prop)
 import Feed from '../pages/Feed.jsx';
 import MyRequests from '../pages/MyRequests.jsx';
+import TaskDetails from '../pages/TaskDetails.jsx';
 import SubmitRequest from '../pages/SubmitRequest.jsx';
 import ServiceProviders from '../pages/ServiceProviders.jsx';
 import ProviderProfile from '../pages/ProviderProfile.jsx';
+import Notifications from '../pages/Notifications.jsx';
 import Settings from '../pages/Settings.jsx';
 
 // Worker pages
@@ -21,6 +23,15 @@ import WorkerProfile from '../pages/worker/WorkerProfile.jsx';
 import WorkerSettings from '../pages/worker/WorkerSettings.jsx';
 // Public
 import LandingPage from '../pages/LandingPage.jsx';
+
+// Admin portal
+import AdminLayout from '../components/admin/AdminLayout.jsx';
+import AdminOverview from '../pages/admin/AdminOverview.jsx';
+import AdminUsers from '../pages/admin/AdminUsers.jsx';
+import AdminTasks from '../pages/admin/AdminTasks.jsx';
+import AdminAnalytics from '../pages/admin/AdminAnalytics.jsx';
+import AdminAnnouncements from '../pages/admin/AdminAnnouncements.jsx';
+import AdminActivityLog from '../pages/admin/AdminActivityLog.jsx';
 import Login from '../pages/Login.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -53,20 +64,26 @@ function RequesterPortal() {
   };
 
   // Maps the legacy tab names used in onNavigate calls to URL paths
-  const handleNavigate = (tab) => {
+  const handleNavigate = (tab, param) => {
     switch (tab) {
       case 'feed': navigate('/user/feed'); break;
       case 'my-requests': navigate('/user/requests'); break;
+      case 'task-details': navigate(`/user/requests/${param}`); break;
       case 'submit-request': navigate('/user/requests/new'); break;
       case 'providers': navigate('/user/providers'); break;
+      case 'notifications': navigate('/user/notifications'); break;
       case 'settings': navigate('/user/settings'); break;
       // provider-profile is handled via URL param — navigate by ID
       default: navigate('/user/feed');
     }
   };
 
-  const handleViewProviderProfile = (providerId) => {
-    navigate(`/user/providers/${providerId}`);
+  const handleViewTaskDetails = (taskId) => {
+    navigate(`/user/requests/${taskId}`);
+  };
+
+  const handleViewProviderProfile = (providerId, taskId) => {
+    navigate(`/user/providers/${providerId}${taskId ? `?taskId=${taskId}` : ''}`);
   };
 
   const handleSelectCategory = (cat) => {
@@ -85,6 +102,7 @@ function RequesterPortal() {
     if (path.includes('/user/requests')) return 'my-requests';
     if (path.includes('/user/providers/')) return 'provider-profile';
     if (path.includes('/user/providers')) return 'providers';
+    if (path.includes('/user/notifications')) return 'notifications';
     if (path.includes('/user/settings')) return 'settings';
     return 'feed';
   })();
@@ -114,6 +132,17 @@ function RequesterPortal() {
             <MyRequests
               onNavigate={handleNavigate}
               showToast={showToast}
+              onViewProviderProfile={handleViewProviderProfile}
+              onViewTaskDetails={handleViewTaskDetails}
+            />
+          }
+        />
+        <Route
+          path="requests/:taskId"
+          element={
+            <TaskDetailsWrapper
+              showToast={showToast}
+              onNavigate={handleNavigate}
               onViewProviderProfile={handleViewProviderProfile}
             />
           }
@@ -145,6 +174,16 @@ function RequesterPortal() {
           element={<ProviderProfileWrapper showToast={showToast} onNavigate={handleNavigate} />}
         />
         <Route
+          path="notifications"
+          element={
+            <Notifications
+              portalType="user"
+              onNavigate={handleNavigate}
+              showToast={showToast}
+            />
+          }
+        />
+        <Route
           path="settings"
           element={<Settings showToast={showToast} />}
         />
@@ -165,6 +204,22 @@ function ProviderProfileWrapper({ showToast, onNavigate }) {
       providerId={providerId}
       onNavigate={onNavigate}
       showToast={showToast}
+    />
+  );
+}
+
+/**
+ * Bridges the URL param :taskId to the TaskDetails component,
+ * enabling direct URL navigation and refresh.
+ */
+function TaskDetailsWrapper({ showToast, onNavigate, onViewProviderProfile }) {
+  const { taskId } = useParams();
+  return (
+    <TaskDetails
+      taskId={taskId}
+      showToast={showToast}
+      onNavigate={onNavigate}
+      onViewProviderProfile={onViewProviderProfile}
     />
   );
 }
@@ -197,7 +252,8 @@ function PublicHomeRoute() {
   }
 
   if (user) {
-    const home = user.role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
+    const homes = { jobseeker: '/worker/dashboard', admin: '/admin/dashboard' };
+    const home = homes[user.role] || '/user/feed';
     return <Navigate to={home} replace />;
   }
 
@@ -224,18 +280,32 @@ export default function AppRoutes() {
           <Route path="/worker/jobs" element={<WorkerFeed />} />
           <Route path="/worker/jobs/:taskId" element={<WorkerJobDetail />} />
           <Route path="/worker/requests" element={<WorkerRequests />} />
+          <Route path="/worker/notifications" element={<Notifications portalType="worker" />} />
           <Route path="/worker/schedule" element={<ComingSoon pageName="My Schedule" />} />
           <Route path="/worker/profile" element={<WorkerProfile />} />
           <Route path="/worker/settings" element={<WorkerSettings />} />
         </Route>
       </Route>
 
+             {/* Admin portal: /admin/* */}
+      <Route element={<ProtectedRoute allowedRole="admin" />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/admin/dashboard" element={<AdminOverview />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/tasks" element={<AdminTasks />} />
+          <Route path="/admin/analytics" element={<AdminAnalytics />} />
+          <Route path="/admin/announcements" element={<AdminAnnouncements />} />
+          <Route path="/admin/activity" element={<AdminActivityLog />} />
+        </Route>
+      </Route> 
+
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      
+
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
     </Routes>
