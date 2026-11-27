@@ -39,6 +39,12 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
     loadNotifications();
   }, [loadNotifications]);
 
+  useEffect(() => {
+    const onSync = () => loadNotifications();
+    window.addEventListener('hire-helper:sync', onSync);
+    return () => window.removeEventListener('hire-helper:sync', onSync);
+  }, [loadNotifications]);
+
   const triggerSync = () => {
     window.dispatchEvent(new CustomEvent('hire-helper:sync'));
   };
@@ -225,8 +231,8 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
             filter === 'All'
               ? notifications.length
               : filter === 'Unread'
-              ? unreadCount
-              : readCount;
+                ? unreadCount
+                : readCount;
 
           return (
             <FilterPill
@@ -259,8 +265,8 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
             {activeFilter === 'Unread'
               ? 'No unread notifications'
               : activeFilter === 'Read'
-              ? 'No read notifications'
-              : 'No notifications yet'}
+                ? 'No read notifications'
+                : 'No notifications yet'}
           </h3>
           <p>
             {activeFilter === 'Unread'
@@ -301,7 +307,53 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
                 </div>
 
                 <div className="notif-main-content">
+                  {(n.type === 'START_OTP_REQUESTED' || n.type === 'COMPLETION_OTP_REQUESTED') && (
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        marginBottom: '6px',
+                        background: n.type === 'START_OTP_REQUESTED' ? '#E6F4EF' : '#FEF3C7',
+                        color: n.type === 'START_OTP_REQUESTED' ? '#0A413D' : '#92400E',
+                      }}
+                    >
+                      {n.type === 'START_OTP_REQUESTED' ? 'Work Start Verification' : 'Work Completion Verification'}
+                    </span>
+                  )}
                   <p className="notif-message-text">{n.message}</p>
+
+                  {n.otpCode && (
+                    <div
+                      style={{
+                        margin: '8px 0',
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        background: '#ECFDF5',
+                        border: '1px solid #A7F3D0',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        fontFamily: 'IBM Plex Mono, monospace',
+                      }}
+                    >
+                      <span style={{ fontSize: '12px', color: '#065F46', fontWeight: 600 }}>
+                        {n.otpStage === 'completion' ? 'Completion OTP:' : 'Start OTP:'}
+                      </span>
+                      <strong style={{ fontSize: '20px', letterSpacing: '4px', color: '#064E3B' }}>
+                        {n.otpCode}
+                      </strong>
+                    </div>
+                  )}
+                  {!n.otpCode && n.otpExpiredOrUsed && (
+                    <p style={{ fontSize: '12px', color: 'var(--ink-soft)', margin: '4px 0 8px' }}>
+                      This verification code has expired or was already used.
+                    </p>
+                  )}
 
                   {n.relatedTask && (
                     <span className="notif-related-task-tag">

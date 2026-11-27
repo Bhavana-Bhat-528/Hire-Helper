@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import Task from '../models/Task.js';
+import Review from '../models/Review.js';
 
 const CATEGORIES = ['Plumbing', 'Electrical', 'Cleaning', 'Tutoring', 'Delivery', 'Design', 'Other'];
 
@@ -30,26 +31,52 @@ function providerFields({ includePortfolio = false } = {}) {
 }
 
 async function providerStats(providerIds) {
-  const grouped = await Task.aggregate([
-    {
-      $match: {
-        assignedTo: { $in: providerIds },
-        status: { $in: ['Completed', 'In Progress'] },
-      },
-    },
-    {
-      $group: {
-        _id: '$assignedTo',
-        completedTasks: {
-          $sum: { $cond: [{ $eq: ['$status', 'Completed'] }, 1, 0] },
-        },
-        activeTasks: {
-          $sum: { $cond: [{ $eq: ['$status', 'In Progress'] }, 1, 0] },
+  const [groupedTasks, groupedReviews] = await Promise.all([
+    Task.aggregate([
+      {
+        $match: {
+          assignedTo: { $in: providerIds },
+          status: { $in: ['Completed', 'In Progress', 'Assigned', 'Awaiting Review'] },
         },
       },
-    },
+      {
+        $group: {
+          _id: '$assignedTo',
+          completedTasks: {
+            $sum: { $cond: [{ $eq: ['$status', 'Completed'] }, 1, 0] },
+          },
+          activeTasks: {
+            $sum: { $cond: [{ $ne: ['$status', 'Completed'] }, 1, 0] },
+          },
+        },
+      },
+    ]),
+    Review.aggregate([
+      { $match: { worker: { $in: providerIds } } },
+      {
+        $group: {
+          _id: '$worker',
+          reviewCount: { $sum: 1 },
+          averageRating: { $avg: '$rating' },
+        },
+      },
+    ]),
   ]);
-  return new Map(grouped.map((entry) => [String(entry._id), entry]));
+  const taskMap = new Map(groupedTasks.map((entry) => [String(entry._id), entry]));
+  const reviewMap = new Map(groupedReviews.map((entry) => [String(entry._id), entry]));
+  const merged = new Map();
+  for (const id of providerIds) {
+    const key = String(id);
+    const t = taskMap.get(key) || {};
+    const r = reviewMap.get(key) || {};
+    merged.set(key, {
+      completedTasks: t.completedTasks || 0,
+      activeTasks: t.activeTasks || 0,
+      reviewCount: r.reviewCount || 0,
+      averageRating: r.averageRating ? Number(r.averageRating.toFixed(1)) : null,
+    });
+  }
+  return merged;
 }
 
 export const getProviders = async (req, res) => {

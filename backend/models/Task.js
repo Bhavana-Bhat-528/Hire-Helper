@@ -58,10 +58,37 @@ const taskSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ['Open', 'In Progress', 'Completed', 'Closed'],
+        values: ['Open', 'Assigned', 'In Progress', 'Awaiting Review', 'Completed', 'Closed'],
         message: '{VALUE} is not a valid task status',
       },
       default: 'Open',
+    },
+    verification: {
+      stage: {
+        type: String,
+        enum: [
+          'NOT_STARTED',
+          'START_OTP_PENDING',
+          'IN_PROGRESS',
+          'COMPLETION_OTP_PENDING',
+          'AWAITING_REVIEW',
+          'COMPLETED',
+        ],
+        default: 'NOT_STARTED',
+      },
+      startOtpHash: { type: String, default: null, select: false },
+      startOtpIssuedAt: { type: Date, default: null },
+      startOtpExpiresAt: { type: Date, default: null },
+      startOtpAttempts: { type: Number, default: 0, select: false },
+      startVerifiedAt: { type: Date, default: null },
+      completionOtpHash: { type: String, default: null, select: false },
+      completionOtpIssuedAt: { type: Date, default: null },
+      completionOtpExpiresAt: { type: Date, default: null },
+      completionOtpAttempts: { type: Number, default: 0, select: false },
+      completionVerifiedAt: { type: Date, default: null },
+      completedAt: { type: Date, default: null },
+      reviewSubmitted: { type: Boolean, default: false },
+      reviewSkipped: { type: Boolean, default: false },
     },
     postedBy: {
       type: mongoose.Schema.Types.ObjectId,

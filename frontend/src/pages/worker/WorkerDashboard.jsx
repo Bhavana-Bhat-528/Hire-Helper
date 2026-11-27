@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './WorkerDashboard.css';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
+import JobVerificationCard from '../../components/worker/JobVerificationCard.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 
@@ -173,9 +174,9 @@ export default function WorkerDashboard() {
   const [selectedDay, setSelectedDay] = useState(today);
   const weekDays = buildWeekDays(today);
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setErrorStatus(null);
       setErrorMessage(null);
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -211,7 +212,12 @@ export default function WorkerDashboard() {
   useEffect(() => {
     mountedRef.current = true;
     loadDashboard();
-    return () => { mountedRef.current = false; };
+    const handleSync = () => loadDashboard({ silent: true });
+    window.addEventListener('hire-helper:sync', handleSync);
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener('hire-helper:sync', handleSync);
+    };
   }, [loadDashboard]);
 
   // Derive schedule for selected day from weeklySchedule map
@@ -287,7 +293,7 @@ export default function WorkerDashboard() {
     );
   }
 
-  const { stats = {}, pendingRequests = [], recentActivities = [], availabilityConfigured, unscheduledJobs = [] } = data || {};
+  const { stats = {}, pendingRequests = [], assignedJobs = [], recentActivities = [], availabilityConfigured, unscheduledJobs = [] } = data || {};
 
   return (
     <div className="wd-root">
@@ -365,6 +371,24 @@ export default function WorkerDashboard() {
           sub={availabilityConfigured ? 'Available appointment slots' : 'Configure in My Schedule'}
         />
       </section>
+
+      {/* ── Assigned & Active Jobs (Two-Stage OTP Verification) ── */}
+      {assignedJobs.length > 0 && (
+        <section className="wd-section" aria-label="Assigned and active jobs" style={{ marginBottom: '22px' }}>
+          <div className="wd-section-header">
+            <h2 className="wd-section-title">Assigned &amp; Active Jobs</h2>
+          </div>
+          <div style={{ display: 'grid', gap: '14px' }}>
+            {assignedJobs.map((job) => (
+              <JobVerificationCard
+                key={job._id || job.id}
+                job={job}
+                onUpdated={() => loadDashboard({ silent: true })}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Today's Schedule & Weekly Overview ── */}
       <section className="wd-section" aria-label="Schedule">
@@ -479,7 +503,7 @@ export default function WorkerDashboard() {
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
-              <p>You don&apos;t have any new service requests right now.</p>
+              <p>No active requests available right now.</p>
             </div>
           ) : (
             <div className="wd-requests-grid">

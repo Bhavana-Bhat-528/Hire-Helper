@@ -1,4 +1,5 @@
 import Notification from '../models/Notification.js';
+import { decryptOtpFromNotification } from '../utils/jobOtp.js';
 
 export const getMyNotifications = async (req, res) => {
   try {
@@ -11,11 +12,31 @@ export const getMyNotifications = async (req, res) => {
       query.isRead = false;
     }
 
-    const notifications = await Notification.find(query)
+    const rawNotifications = await Notification.find(query)
+      .select('+otpCiphertext')
       .sort({ createdAt: -1 })
       .limit(limit)
-      .populate('relatedTask', 'title status')
+      .populate('relatedTask', 'title status verification.stage')
       .populate('relatedRequest', 'status requestType proposedPrice');
+
+    const now = Date.now();
+    const notifications = rawNotifications.map((doc) => {
+      const obj = doc.toJSON();
+      const ciphertext = doc.otpCiphertext;
+      delete obj.otpCiphertext;
+
+      const isActiveOtp =
+        ciphertext &&
+        obj.otpExpiresAt &&
+        new Date(obj.otpExpiresAt).getTime() > now;
+
+      if (isActiveOtp) {
+        obj.otpCode = decryptOtpFromNotification(ciphertext);
+      } else if (obj.otpStage) {
+        obj.otpExpiredOrUsed = true;
+      }
+      return obj;
+    });
 
     const unreadCount = await Notification.countDocuments({
       user: req.user._id,

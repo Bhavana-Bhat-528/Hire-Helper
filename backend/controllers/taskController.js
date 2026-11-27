@@ -1,6 +1,7 @@
 import Task from '../models/Task.js';
 import Request from '../models/Request.js';
 import Notification from '../models/Notification.js';
+import Review from '../models/Review.js';
 import User from '../models/User.js';
 import mongoose from 'mongoose';
 import { emitToUser } from '../socket.js';
@@ -322,18 +323,31 @@ export const getTaskById = async (req, res) => {
       return res.status(404).json({ message: 'Task not found' });
     }
 
-    res.json({ success: true, task });
+    const taskObj = task.toJSON();
+    if (task.status === 'Completed') {
+      taskObj.review = await Review.findOne({ task: task._id })
+        .populate('requester', 'name avatarUrl')
+        .lean();
+    }
+    res.json({ success: true, task: taskObj });
   } catch (error) {
     console.error('Error fetching task details:', error);
     res.status(500).json({ message: 'Server error while fetching task' });
   }
 };
 
-// Update task status (e.g. user cancels an Open task or marks an In Progress task Completed)
+// Update task status (e.g. user cancels an Open task).
+// Assigned tasks cannot bypass the two-stage OTP + review completion workflow.
 export const updateTaskStatus = async (req, res) => {
   try {
     const { status } = req.body;
-    const validStatuses = ['Open', 'In Progress', 'Completed', 'Closed'];
+    const validStatuses = ['Open', 'Closed'];
+
+    if (status === 'Completed') {
+      return res.status(400).json({
+        message: 'Direct manual completion is disabled. Tasks must complete the two-stage OTP verification and review workflow.',
+      });
+    }
 
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
@@ -491,9 +505,13 @@ export const acceptTaskApplication = async (req, res) => {
     application.respondedAt = new Date();
     await application.save();
 
-    // 2. Assign the provider to the task and transition task status to 'In Progress'
+    // 2. Assign the provider to the task and initialize two-stage verification
     task.assignedTo = application.applicant;
-    task.status = 'In Progress';
+    task.status = 'Assigned';
+    task.verification = {
+      ...(task.verification || {}),
+      stage: 'NOT_STARTED',
+    };
     await task.save();
 
     // 3. Automatically reject any other pending applications for this task

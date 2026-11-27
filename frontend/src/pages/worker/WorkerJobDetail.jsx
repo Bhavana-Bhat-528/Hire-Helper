@@ -31,13 +31,13 @@ function initials(name) {
 
 export default function WorkerJobDetail() {
   const { taskId } = useParams();
-  const navigate   = useNavigate();
+  const navigate = useNavigate();
 
-  const [job, setJob]             = useState(null);
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState('');
+  const [job, setJob] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showApply, setShowApply] = useState(false);
-  const [toast, setToast]         = useState('');
+  const [toast, setToast] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -101,7 +101,7 @@ export default function WorkerJobDetail() {
   const isUnavailable =
     job.status !== 'Open' ||
     !!job.assignedTo ||
-    new Date(job.deadline) < new Date();
+    Boolean(job.isExpired);
 
   const applied = job.myApplicationStatus;
 

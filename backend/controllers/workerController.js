@@ -6,6 +6,11 @@ import User from '../models/User.js';
 import crypto from 'crypto';
 import { emitToUser } from '../socket.js';
 import { dispatchNotification } from '../services/notificationService.js';
+import {
+  buildActiveOpenTaskFilter,
+  getActiveDeadlineThreshold,
+  isTaskExpired,
+} from '../utils/taskExpiry.js';
 
 function dateKeyInTimeZone(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -48,11 +53,18 @@ export const getWorkerDashboard = async (req, res) => {
     if (!worker) return;
 
     const workerId = worker._id;
+    const now = new Date();
+    const activeThreshold = getActiveDeadlineThreshold(now);
+    const activeOpenTaskIds = await Task.find({
+      status: 'Open',
+      deadline: { $gte: activeThreshold },
+    }).distinct('_id');
 
     const pendingRequestsCount = await Request.countDocuments({
       applicant: workerId,
       status: 'pending',
       requestType: 'direct_invitation',
+      task: { $in: activeOpenTaskIds },
     });
 
     const completedJobsCount = await Task.countDocuments({
@@ -60,11 +72,13 @@ export const getWorkerDashboard = async (req, res) => {
       status: 'Completed',
     });
 
-    const now = new Date();
     const upcomingJobsCount = await Task.countDocuments({
       assignedTo: workerId,
-      status: { $in: ['Open', 'In Progress'] },
       scheduledStart: { $gt: now },
+      $or: [
+        { status: { $in: ['Assigned', 'In Progress', 'Awaiting Review'] } },
+        { status: 'Open', deadline: { $gte: activeThreshold } },
+      ],
     });
 
     const timeZone = typeof req.query.timezone === 'string' ? req.query.timezone : 'UTC';
@@ -100,6 +114,7 @@ export const getWorkerDashboard = async (req, res) => {
       applicant: workerId,
       status: 'pending',
       requestType: 'direct_invitation',
+      task: { $in: activeOpenTaskIds },
     })
       .sort({ createdAt: -1 })
       .limit(5)
@@ -118,11 +133,28 @@ export const getWorkerDashboard = async (req, res) => {
 
     const unscheduledJobs = await Task.find({
       assignedTo: workerId,
-      status: { $in: ['Open', 'In Progress'] },
-      $or: [{ scheduledStart: null }, { scheduledStart: { $exists: false } }],
+      $and: [
+        {
+          $or: [
+            { status: { $in: ['Assigned', 'In Progress', 'Awaiting Review'] } },
+            { status: 'Open', deadline: { $gte: activeThreshold } },
+          ],
+        },
+        { $or: [{ scheduledStart: null }, { scheduledStart: { $exists: false } }] },
+      ],
     })
       .select('title category status')
       .limit(10)
+      .lean();
+
+    const assignedJobs = await Task.find({
+      assignedTo: workerId,
+      status: { $in: ['Assigned', 'In Progress', 'Awaiting Review', 'Completed'] },
+    })
+      .sort({ updatedAt: -1 })
+      .limit(10)
+      .select('title category budget location deadline status verification postedBy createdAt updatedAt')
+      .populate('postedBy', 'name avatarUrl')
       .lean();
 
     const availabilityConfigured = false;
@@ -149,6 +181,7 @@ export const getWorkerDashboard = async (req, res) => {
       todaySchedule,
       weeklySchedule,
       unscheduledJobs,
+      assignedJobs,
       pendingRequests,
       recentActivities,
       availabilityConfigured,
@@ -267,8 +300,8 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
     throw new RequestActionError(409, 'This task is no longer available to accept.');
   }
   const now = new Date();
-  if (task.deadline <= now) {
-    throw new RequestActionError(409, 'The deadline for this task has passed.');
+  if (isTaskExpired(task, now)) {
+    throw new RequestActionError(409, 'This task has expired because its deadline has passed.');
   }
 
   const hasStart = task.scheduledStart instanceof Date && !Number.isNaN(task.scheduledStart.getTime());
@@ -306,9 +339,9 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
       _id: task._id,
       status: 'Open',
       assignedTo: null,
-      deadline: { $gt: now },
+      deadline: { $gte: getActiveDeadlineThreshold(now) },
     },
-    { $set: { assignedTo: worker, status: 'In Progress' } },
+    { $set: { assignedTo: worker, status: 'Assigned', 'verification.stage': 'NOT_STARTED' } },
     { new: true }
   );
   if (session) assignTaskQuery.session(session);
@@ -337,8 +370,8 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
   } catch (error) {
     if (!session) {
       await Task.updateOne(
-        { _id: task._id, assignedTo: worker, status: 'In Progress' },
-        { $set: { assignedTo: null, status: 'Open' } }
+        { _id: task._id, assignedTo: worker, status: 'Assigned' },
+        { $set: { assignedTo: null, status: 'Open', 'verification.stage': 'NOT_STARTED' } }
       );
       await Request.updateOne(
         { _id: request._id, status: 'accepted', respondedAt: now },
@@ -418,7 +451,7 @@ async function declineDirectInvitation({ requestId, worker, workerName, message 
     _id: requestId,
     applicant: worker,
     requestType: 'direct_invitation',
-  }).populate('task', 'title postedBy');
+  }).populate('task', 'title postedBy deadline status');
 
   if (!request) {
     return { error: new RequestActionError(404, 'Pending invitation not found.') };
@@ -429,8 +462,10 @@ async function declineDirectInvitation({ requestId, worker, workerName, message 
   if (!request.task) {
     return { error: new RequestActionError(404, 'The task for this invitation no longer exists.') };
   }
-
   const now = new Date();
+  if (isTaskExpired(request.task, now)) {
+    return { error: new RequestActionError(409, 'This task has expired because its deadline has passed.') };
+  }
   const updatedRequest = await Request.findOneAndUpdate(
     {
       _id: request._id,
@@ -502,6 +537,8 @@ export const getIncomingRequests = async (req, res) => {
       return res.status(400).json({ message: 'Sort must be newest, oldest, or deadline.' });
     }
 
+    const activeOpenTaskIds = await Task.find(buildActiveOpenTaskFilter()).distinct('_id');
+
     const query = {
       applicant: worker._id,
       requestType: 'direct_invitation',
@@ -511,6 +548,16 @@ export const getIncomingRequests = async (req, res) => {
     }
 
     const extraFilters = [];
+    if (requestedStatus === 'pending') {
+      extraFilters.push({ task: { $in: activeOpenTaskIds } });
+    } else if (!requestedStatus || requestedStatus === 'all') {
+      extraFilters.push({
+        $or: [
+          { status: { $ne: 'pending' } },
+          { task: { $in: activeOpenTaskIds } },
+        ],
+      });
+    }
     if (typeof req.query.category === 'string' && req.query.category.trim()) {
       const matchingTasks = await Task.find({
         category: req.query.category.trim(),
@@ -543,6 +590,7 @@ export const getIncomingRequests = async (req, res) => {
       applicant: worker._id,
       requestType: 'direct_invitation',
       status,
+      ...(status === 'pending' ? { task: { $in: activeOpenTaskIds } } : {}),
     });
     const [total, pending, accepted, rejected] = await Promise.all([
       Request.countDocuments(query),
@@ -610,6 +658,12 @@ export const getIncomingRequestById = async (req, res) => {
     })).lean();
     if (!request) {
       return res.status(404).json({ message: 'Incoming request not found.' });
+    }
+    if (request.status === 'pending' && isTaskExpired(request.task)) {
+      return res.status(410).json({
+        message: 'This task has expired because its deadline has passed.',
+        expired: true,
+      });
     }
     return res.json({ success: true, request });
   } catch (error) {
@@ -740,7 +794,7 @@ export const getPublicJobs = async (req, res) => {
     const filter = {
       status: 'Open',
       assignedTo: null,
-      deadline: { $gt: new Date() },
+      deadline: { $gte: getActiveDeadlineThreshold() },
     };
 
     if (category && TASK_CATEGORIES.includes(category)) {
@@ -847,10 +901,20 @@ export const getJobById = async (req, res) => {
       applicant: worker._id,
     }).select('status proposedPrice createdAt').lean();
 
+    const expired = isTaskExpired(task);
+    const isWorkerInvolved = Boolean(myApp) || String(task.assignedTo) === String(worker._id);
+    if (expired && !isWorkerInvolved) {
+      return res.status(410).json({
+        message: 'This task has expired because its deadline has passed.',
+        expired: true,
+      });
+    }
+
     return res.json({
       success: true,
       job: {
         ...task,
+        isExpired: expired,
         myApplicationStatus: myApp?.status || null,
         myProposedPrice:     myApp?.proposedPrice || null,
         myAppliedAt:         myApp?.createdAt || null,
@@ -903,8 +967,8 @@ export const applyForJob = async (req, res) => {
     if (task.assignedTo) {
       return res.status(409).json({ message: 'This job has already been assigned to a worker.' });
     }
-    if (new Date(task.deadline) <= new Date()) {
-      return res.status(409).json({ message: 'The deadline for this job has passed.' });
+    if (isTaskExpired(task)) {
+      return res.status(409).json({ message: 'This task has expired because its deadline has passed.' });
     }
     if (task.postedBy._id.toString() === worker._id.toString()) {
       return res.status(400).json({ message: 'You cannot apply to your own job posting.' });
@@ -988,10 +1052,15 @@ export const getMyApplications = async (req, res) => {
       })
       .lean();
 
+    const enrichedApplications = applications.map((app) => ({
+      ...app,
+      isExpired: isTaskExpired(app.task),
+    }));
+
     return res.json({
       success: true,
-      count: applications.length,
-      applications,
+      count: enrichedApplications.length,
+      applications: enrichedApplications,
     });
   } catch (error) {
     console.error('Error fetching my applications:', error);

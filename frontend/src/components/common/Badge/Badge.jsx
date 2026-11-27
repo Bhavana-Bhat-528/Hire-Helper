@@ -4,7 +4,9 @@ const STATUS_CLASS = {
     // Task.status values 
 
     'Open': 'open', 
+    'Assigned': 'assigned',
     'In Progress': 'progress', 
+    'Awaiting Review': 'review',
     'Completed': 'completed', 
     'Closed': 'closed', 
 

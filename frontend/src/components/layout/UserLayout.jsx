@@ -351,7 +351,48 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                             {!n.isRead && <span className="notif-popup-dot" aria-hidden="true" />}
                             <div style={{ flex: 1 }}>
+                              {(n.type === 'START_OTP_REQUESTED' || n.type === 'COMPLETION_OTP_REQUESTED') && (
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.05em',
+                                    padding: '2px 8px',
+                                    borderRadius: '999px',
+                                    marginBottom: '4px',
+                                    background: n.type === 'START_OTP_REQUESTED' ? '#E6F4EF' : '#FEF3C7',
+                                    color: n.type === 'START_OTP_REQUESTED' ? '#0A413D' : '#92400E',
+                                  }}
+                                >
+                                  {n.type === 'START_OTP_REQUESTED' ? 'Work Start Verification' : 'Work Completion Verification'}
+                                </span>
+                              )}
                               <div style={{ fontWeight: n.isRead ? 400 : 600 }}>{n.message}</div>
+                              {n.otpCode && (
+                                <div
+                                  style={{
+                                    marginTop: '6px',
+                                    padding: '6px 10px',
+                                    borderRadius: '8px',
+                                    background: '#ECFDF5',
+                                    border: '1px solid #A7F3D0',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    fontFamily: 'IBM Plex Mono, monospace',
+                                  }}
+                                >
+                                  <span style={{ fontSize: '11px', color: '#065F46', fontWeight: 600 }}>OTP:</span>
+                                  <strong style={{ fontSize: '16px', letterSpacing: '3px', color: '#064E3B' }}>{n.otpCode}</strong>
+                                </div>
+                              )}
+                              {!n.otpCode && n.otpExpiredOrUsed && (
+                                <div style={{ marginTop: '4px', fontSize: '11px', color: 'var(--ink-soft)' }}>
+                                  Verification code expired or already used
+                                </div>
+                              )}
                               <div className="notif-date">
                                 {new Date(n.createdAt).toLocaleDateString()} at{' '}
                                 {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

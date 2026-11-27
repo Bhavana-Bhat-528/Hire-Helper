@@ -2,6 +2,7 @@ import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import { emitToUser } from '../socket.js';
 import sendEmail from '../utils/sendEmail.js';
+import { encryptOtpForNotification } from '../utils/jobOtp.js';
 
 /**
  * Generates responsive, branded HTML email for Hire-Helper notifications.
@@ -191,6 +192,10 @@ export async function dispatchNotification({
   taskTitle,
   actionUrl,
   session,
+  otpCode = null,
+  otpStage = null,
+  otpExpiresAt = null,
+  skipEmail = false,
 }) {
   if (!recipientId) return { notification: null, inAppSent: false, emailSent: false };
 
@@ -245,7 +250,8 @@ export async function dispatchNotification({
         if (taskId) filter.relatedTask = taskId;
         if (requestId) filter.relatedRequest = requestId;
 
-        if (taskId && requestId) {
+        const encryptedOtp = otpCode ? encryptOtpForNotification(otpCode) : null;
+        if (taskId && requestId && !encryptedOtp) {
           // Idempotent upsert to avoid duplicate notifications on repeated actions
           notificationRecord = await Notification.findOneAndUpdate(
             filter,
@@ -265,6 +271,7 @@ export async function dispatchNotification({
             message,
             ...(taskId ? { relatedTask: taskId } : {}),
             ...(requestId ? { relatedRequest: requestId } : {}),
+            ...(encryptedOtp ? { otpCiphertext: encryptedOtp, otpStage, otpExpiresAt } : {}),
           };
           if (session) {
             const [created] = await Notification.create([createData], { session });
@@ -276,10 +283,15 @@ export async function dispatchNotification({
 
         inAppSent = Boolean(notificationRecord);
 
-        // Socket real-time broadcast
+        // Socket real-time broadcast (scoped strictly to recipient's private user room)
         try {
+          const serialized = notificationRecord?.toJSON ? notificationRecord.toJSON() : { ...notificationRecord };
+          delete serialized.otpCiphertext;
+          if (otpCode) {
+            serialized.otpCode = otpCode;
+          }
           emitToUser(recipient._id.toString(), 'notification:new', {
-            notification: notificationRecord,
+            notification: serialized,
             type,
             taskId: taskId ? taskId.toString() : undefined,
             requestId: requestId ? requestId.toString() : undefined,
@@ -294,7 +306,7 @@ export async function dispatchNotification({
     }
 
     // 2. Email Notification Delivery
-    if (emailEnabled && recipient.email) {
+    if (emailEnabled && !skipEmail && recipient.email) {
       try {
         const subject = title || `Hire-Helper: ${message.slice(0, 60)}...`;
         const html = generateEmailHtml({

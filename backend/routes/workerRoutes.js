@@ -9,6 +9,12 @@ import {
   getIncomingRequestById,
   respondToIncomingRequest,
 } from '../controllers/workerController.js';
+import {
+  requestStartOtp,
+  verifyStartOtp,
+  requestCompletionOtp,
+  verifyCompletionOtp,
+} from '../controllers/jobVerificationController.js';
 import { protect } from '../middleware/auth.js';
 import { uploadProfileImage } from '../middleware/profileImageUpload.js';
 import {
@@ -47,6 +53,12 @@ router.get('/dashboard', getWorkerDashboard);
 router.get('/jobs',                  getPublicJobs);
 router.get('/jobs/:taskId',          getJobById);
 router.post('/jobs/:taskId/apply',   applyForJob);
+
+// Two-stage OTP job verification
+router.post('/jobs/:taskId/start-otp/request',      requestStartOtp);
+router.post('/jobs/:taskId/start-otp/verify',       verifyStartOtp);
+router.post('/jobs/:taskId/completion-otp/request', requestCompletionOtp);
+router.post('/jobs/:taskId/completion-otp/verify',  verifyCompletionOtp);
 
 // My applications
 router.get('/applications', getMyApplications);

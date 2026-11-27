@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
 
-const STATUS_FILTERS = ['Open', 'In Progress', 'Completed', 'Closed', 'All'];
+const STATUS_FILTERS = ['Open', 'Assigned', 'In Progress', 'Awaiting Review', 'Completed', 'Closed', 'All'];
 
 export default function MyRequests({ onNavigate, onViewTaskDetails }) {
   const { user } = useAuth();
@@ -37,6 +37,9 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
 
   useEffect(() => {
     loadTasks();
+    const handleSync = () => loadTasks();
+    window.addEventListener('hire-helper:sync', handleSync);
+    return () => window.removeEventListener('hire-helper:sync', handleSync);
   }, [loadTasks, user]);
 
   const handleCardClick = (taskId) => {

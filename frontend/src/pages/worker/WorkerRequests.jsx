@@ -391,14 +391,14 @@ export default function WorkerRequests() {
             {searchTerm || category
               ? 'No matching requests'
               : activeTab === 'pending'
-                ? 'You’re all caught up'
+                ? 'No active requests available right now.'
                 : `No ${activeTab} requests yet`}
           </h2>
           <p>
             {searchTerm || category
               ? 'Try another search or clear a filter to see more invitations.'
               : activeTab === 'pending'
-                ? 'Direct invitations from requesters will appear here.'
+                ? 'New service invitations from requesters will appear here.'
                 : `Your ${activeTab} invitation history will appear here.`}
           </p>
           {(search || category) && (
