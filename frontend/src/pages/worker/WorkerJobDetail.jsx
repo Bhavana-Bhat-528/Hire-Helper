@@ -31,13 +31,13 @@ function initials(name) {
 
 export default function WorkerJobDetail() {
   const { taskId } = useParams();
-  const navigate   = useNavigate();
+  const navigate = useNavigate();
 
-  const [job, setJob]             = useState(null);
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState('');
+  const [job, setJob] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showApply, setShowApply] = useState(false);
-  const [toast, setToast]         = useState('');
+  const [toast, setToast] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -101,7 +101,7 @@ export default function WorkerJobDetail() {
   const isUnavailable =
     job.status !== 'Open' ||
     !!job.assignedTo ||
-    new Date(job.deadline) < new Date();
+    Boolean(job.isExpired);
 
   const applied = job.myApplicationStatus;
 
@@ -147,6 +147,11 @@ export default function WorkerJobDetail() {
           {/* Badges */}
           <div className="wjd-badges">
             <span className="wf-badge wf-badge-cat">{job.category}</span>
+            {job.isOverdue && job.status !== 'Completed' && (
+              <span className="wf-badge" style={{ background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c', border: '1px solid rgba(220, 38, 38, 0.25)' }}>
+                OVERDUE
+              </span>
+            )}
             {isUnavailable
               ? <span className="wf-badge" style={{ background: 'rgba(100,100,100,0.1)', color: '#555' }}>Closed</span>
               : <span className="wf-badge wf-badge-open">Open</span>

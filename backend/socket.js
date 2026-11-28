@@ -1,5 +1,6 @@
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import User from './models/User.js';
 
 let io;
@@ -24,9 +25,15 @@ export function initSocket(server) {
 
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      if (!decoded?.id || !mongoose.isValidObjectId(decoded.id)) {
+        return next(new Error('Invalid or expired socket token.'));
+      }
       const user = await User.findById(decoded.id);
       if (!user) {
         return next(new Error('User not found for socket connection.'));
+      }
+      if (user.isSuspended) {
+        return next(new Error('Account suspended.'));
       }
       socket.userId = user._id.toString();
       socket.userRole = user.role;

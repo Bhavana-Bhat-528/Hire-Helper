@@ -24,11 +24,14 @@ export default function ServiceProviders({
   initialCategory,
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const urlCategory = searchParams.get('category');
+  const resolvedInitialCategory =
+    initialCategory || (CATEGORIES.includes(urlCategory) ? urlCategory : 'All');
   const queryTaskId = searchParams.get('taskId') || '';
 
   const [providers, setProviders] = useState([]);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'All');
+  const [selectedCategory, setSelectedCategory] = useState(resolvedInitialCategory);
   const [locationFilter, setLocationFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

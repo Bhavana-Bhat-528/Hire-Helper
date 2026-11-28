@@ -230,9 +230,9 @@ function JobCard({ job, onApply, onViewDetail }) {
 // ── My Applications Tab ───────────────────────────────────────────────────────
 
 function MyApplications() {
-  const [apps, setApps]     = useState(null);
-  const [loading, setLoad]  = useState(true);
-  const [error, setError]   = useState('');
+  const [apps, setApps] = useState(null);
+  const [loading, setLoad] = useState(true);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -324,25 +324,25 @@ export default function WorkerFeed() {
   const [tab, setTab] = useState('browse');
 
   // Filters
-  const [search, setSearch]     = useState('');
+  const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [location, setLocation] = useState('');
-  const [minBudget, setMin]     = useState('');
-  const [maxBudget, setMax]     = useState('');
-  const [sort, setSort]         = useState('newest');
-  const [page, setPage]         = useState(1);
+  const [minBudget, setMin] = useState('');
+  const [maxBudget, setMax] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [page, setPage] = useState(1);
 
-  const debouncedSearch   = useDebounce(search, 350);
+  const debouncedSearch = useDebounce(search, 350);
   const debouncedLocation = useDebounce(location, 350);
-  const debouncedMin      = useDebounce(minBudget, 400);
-  const debouncedMax      = useDebounce(maxBudget, 400);
+  const debouncedMin = useDebounce(minBudget, 400);
+  const debouncedMax = useDebounce(maxBudget, 400);
 
   // Data
-  const [jobs, setJobs]         = useState(null);
-  const [total, setTotal]       = useState(0);
-  const [pages, setPages]       = useState(1);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState('');
+  const [jobs, setJobs] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   // Apply modal
   const [applyTarget, setApplyTarget] = useState(null);
@@ -350,6 +350,7 @@ export default function WorkerFeed() {
   // Toast
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
+  const requestSeqRef = useRef(0);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -359,12 +360,13 @@ export default function WorkerFeed() {
 
   // ── Load jobs ──────────────────────────────────────────────────────────────
   const loadJobs = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     if (PREVIEW_MODE) {
       // Filter preview data client-side
       let filtered = [...PREVIEW_JOBS];
       if (category) filtered = filtered.filter((j) => j.category === category);
       if (debouncedLocation) filtered = filtered.filter((j) => j.location.toLowerCase().includes(debouncedLocation.toLowerCase()));
-      if (debouncedSearch)   filtered = filtered.filter((j) =>
+      if (debouncedSearch) filtered = filtered.filter((j) =>
         j.title.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
         j.description.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
         j.category.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
@@ -374,10 +376,10 @@ export default function WorkerFeed() {
       if (debouncedMax) filtered = filtered.filter((j) => j.budget <= Number(debouncedMax));
 
       const sortFns = {
-        newest:        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-        oldest:        (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
-        budget_high:   (a, b) => b.budget - a.budget,
-        budget_low:    (a, b) => a.budget - b.budget,
+        newest: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+        oldest: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+        budget_high: (a, b) => b.budget - a.budget,
+        budget_low: (a, b) => a.budget - b.budget,
         deadline_soon: (a, b) => new Date(a.deadline) - new Date(b.deadline),
       };
       filtered.sort(sortFns[sort] || sortFns.newest);
@@ -393,20 +395,24 @@ export default function WorkerFeed() {
     setError('');
     try {
       const params = new URLSearchParams({ sort, page, limit: 12 });
-      if (debouncedSearch)   params.set('search',   debouncedSearch);
-      if (category)          params.set('category', category);
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (category) params.set('category', category);
       if (debouncedLocation) params.set('location', debouncedLocation);
-      if (debouncedMin)      params.set('minBudget', debouncedMin);
-      if (debouncedMax)      params.set('maxBudget', debouncedMax);
+      if (debouncedMin) params.set('minBudget', debouncedMin);
+      if (debouncedMax) params.set('maxBudget', debouncedMax);
 
       const data = await api.get(`/worker/jobs?${params}`);
+      if (seq !== requestSeqRef.current) return;
       setJobs(data.jobs || []);
       setTotal(data.total || 0);
       setPages(data.pages || 1);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(err.message || 'Failed to load jobs.');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [debouncedSearch, category, debouncedLocation, debouncedMin, debouncedMax, sort, page]);
 
@@ -427,10 +433,10 @@ export default function WorkerFeed() {
     setJobs((prev) =>
       prev
         ? prev.map((j) =>
-            (j._id || j.id) === (job._id || job.id)
-              ? { ...j, myApplicationStatus: 'pending' }
-              : j
-          )
+          (j._id || j.id) === (job._id || job.id)
+            ? { ...j, myApplicationStatus: 'pending' }
+            : j
+        )
         : prev
     );
   }, [showToast]);
@@ -617,7 +623,7 @@ export default function WorkerFeed() {
               <p>
                 {hasFilters
                   ? 'No jobs match your current filters. Try adjusting your search.'
-                  : 'There are no available jobs at the moment. Check back soon!'}
+                  : 'No active jobs available at the moment. Check back later for new opportunities.'}
               </p>
               {hasFilters && (
                 <button className="wf-btn-secondary" onClick={clearFilters}>Clear filters</button>

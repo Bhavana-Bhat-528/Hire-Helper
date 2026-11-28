@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
 import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
 const PHONE_RE = /^\+?[1-9]\d{7,14}$/;
-const homeForRole = (role) => (role === 'jobseeker' ? '/worker/dashboard' : '/user/feed');
+const homeForRole = (role) => {
+    if (role === 'admin') return '/admin/dashboard';
+    return role === 'jobseeker' ? '/worker/dashboard' : '/user/feed';
+};
 const ROLES = [
     {
         value: 'business',
@@ -20,14 +23,17 @@ const ROLES = [
 
 export default function Signup() {
     const { user, isLoading } = useAuth();
+    const location = useLocation();
     const navigate = useNavigate();
+    const searchRole = new URLSearchParams(location.search).get('role') || location.state?.role;
+    const initialRole = ['business', 'jobseeker'].includes(searchRole) ? searchRole : 'business';
     const [form, setForm] = useState({
         name: '',
         email: '',
         phone: '',
         password: '',
         confirm: '',
-        role: 'business',
+        role: initialRole,
     });
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);

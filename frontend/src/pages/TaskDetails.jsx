@@ -4,6 +4,7 @@ import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
+import TaskReviewCard from '../components/tasks/TaskReviewCard.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
 
@@ -15,10 +16,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null); // { type: 'accept'|'reject'|'cancel'|'reopen', application }
 
-  const loadTask = useCallback(async () => {
+  const loadTask = useCallback(async ({ silent = false } = {}) => {
     if (!taskId) return;
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const data = await api.get(`/tasks/${taskId}`);
       if (data && data.task) {
@@ -30,12 +31,15 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
       console.error('Error fetching task details:', err);
       setError(err.message || 'Could not load task details.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [taskId]);
 
   useEffect(() => {
     loadTask();
+    const handleSync = () => loadTask({ silent: true });
+    window.addEventListener('hire-helper:sync', handleSync);
+    return () => window.removeEventListener('hire-helper:sync', handleSync);
   }, [loadTask]);
 
   // Handle task status transitions (e.g. Cancel to Closed, Mark Completed)
@@ -180,17 +184,6 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 onClick={() => setConfirmModal({ type: 'cancel' })}
               >
                 Cancel Request
-              </Button>
-            )}
-
-            {task.status === 'In Progress' && (
-              <Button
-                variant="accent"
-                size="sm"
-                disabled={Boolean(actionInProgress)}
-                onClick={() => setConfirmModal({ type: 'complete' })}
-              >
-                ✓ Mark Completed
               </Button>
             )}
 
@@ -360,8 +353,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                             {isPending
                               ? `You sent an invitation to ${prov.name}. Waiting for their response.`
                               : app.status === 'accepted'
-                              ? `${prov.name} accepted your invitation.`
-                              : `${prov.name} declined your invitation.`}
+                                ? `${prov.name} accepted your invitation.`
+                                : `${prov.name} declined your invitation.`}
                           </div>
                         )}
 
@@ -443,12 +436,47 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         ) : null}
       </Card>
 
+      {/* Two-Stage Verification / Review Section */}
+      {task.status === 'Awaiting Review' && (
+        <TaskReviewCard
+          task={task}
+          onCompleted={async (res) => {
+            if (showToast) showToast(res?.message || 'Job Successfully Completed!');
+            await loadTask({ silent: true });
+          }}
+        />
+      )}
+
+      {task.status === 'Completed' && task.review && (
+        <Card style={{ padding: '20px 24px', marginBottom: '20px', background: '#F6F9F8', border: '1px solid #DCE7E4' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+            <strong style={{ color: 'var(--teal-dark)' }}>Your Submitted Review</strong>
+            <span style={{ color: '#F59E0B', fontSize: '18px', letterSpacing: '2px' }}>
+              {'★'.repeat(task.review.rating)}{'☆'.repeat(5 - task.review.rating)}
+            </span>
+          </div>
+          {task.review.comment && (
+            <p style={{ margin: 0, fontSize: '14px', color: 'var(--ink)' }}>{task.review.comment}</p>
+          )}
+        </Card>
+      )}
+
       {/* Task Bottom Management Bar */}
       <div className="task-bottom-management-bar">
         <div className="task-bottom-status-hint">
           {task.status === 'Open' && 'This task is active and open for service provider applications.'}
-          {task.status === 'In Progress' && 'Work is currently in progress with the assigned provider.'}
-          {task.status === 'Completed' && 'This task was completed. No further actions are needed.'}
+          {task.status === 'Assigned' && (
+            task.verification?.stage === 'START_OTP_PENDING'
+              ? 'Provider arrived and requested Start OTP. Check your Notifications to share the 6-digit code.'
+              : 'Provider assigned. Waiting for Start OTP verification when work begins.'
+          )}
+          {task.status === 'In Progress' && (
+            task.verification?.stage === 'COMPLETION_OTP_PENDING'
+              ? 'Provider requested Completion OTP. Check your Notifications to share the 6-digit code.'
+              : 'Work is in progress. Completion will be verified with a Completion OTP.'
+          )}
+          {task.status === 'Awaiting Review' && 'Completion OTP verified! Submit your review above or complete without review to close this job.'}
+          {task.status === 'Completed' && 'Job Successfully Completed! No further actions are needed.'}
           {task.status === 'Closed' && 'This request was closed/cancelled. You can reopen it whenever needed.'}
         </div>
 
@@ -597,42 +625,6 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   </Button>
                   <Button variant="danger" size="sm" onClick={() => handleUpdateStatus('Closed')}>
                     Yes, Cancel Request
-                  </Button>
-                </div>
-              </>
-            )}
-
-            {/* Modal: Mark Complete */}
-            {confirmModal.type === 'complete' && (
-              <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-                  <div
-                    style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '50%',
-                      background: 'rgba(14, 92, 86, 0.12)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '20px',
-                    }}
-                  >
-                    ✓
-                  </div>
-                  <h3 style={{ margin: 0, fontSize: '18px' }}>Mark Task Completed?</h3>
-                </div>
-                <p style={{ fontSize: '14px', color: 'var(--ink-soft)', lineHeight: '1.5', margin: '0 0 16px' }}>
-                  Has the work for <strong>"{task.title}"</strong> been completed satisfactorily?
-                  <br /><br />
-                  Marking the task completed will notify the assigned provider and finalize the request.
-                </p>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                  <Button variant="outline" size="sm" onClick={() => setConfirmModal(null)}>
-                    Not Yet
-                  </Button>
-                  <Button variant="accent" size="sm" onClick={() => handleUpdateStatus('Completed')}>
-                    Yes, Mark Completed
                   </Button>
                 </div>
               </>

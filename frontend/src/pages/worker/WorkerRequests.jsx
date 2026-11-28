@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import api from '../../utils/api.js';
 import './WorkerRequests.css';
@@ -254,23 +254,36 @@ export default function WorkerRequests() {
     return params.toString();
   }, [activeTab, category, page, searchTerm, sort]);
 
+  const requestSeqRef = useRef(0);
+
   const loadRequests = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError('');
     try {
       const data = await api.get(`/worker/requests?${query}`);
+      if (seq !== requestSeqRef.current) return;
       setRequests(data.requests || []);
       setCounts(data.counts || { pending: 0, accepted: 0, declined: 0 });
       setPages(Math.max(1, data.pages || 1));
     } catch (requestError) {
+      if (seq !== requestSeqRef.current) return;
       setError(requestError.message || 'Unable to load incoming requests.');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [query]);
 
   useEffect(() => {
     loadRequests();
+  }, [loadRequests]);
+
+  useEffect(() => {
+    const onSync = () => loadRequests();
+    window.addEventListener('hire-helper:sync', onSync);
+    return () => window.removeEventListener('hire-helper:sync', onSync);
   }, [loadRequests]);
 
   useEffect(() => {
@@ -391,14 +404,14 @@ export default function WorkerRequests() {
             {searchTerm || category
               ? 'No matching requests'
               : activeTab === 'pending'
-                ? 'You’re all caught up'
+                ? 'No active requests available right now.'
                 : `No ${activeTab} requests yet`}
           </h2>
           <p>
             {searchTerm || category
               ? 'Try another search or clear a filter to see more invitations.'
               : activeTab === 'pending'
-                ? 'Direct invitations from requesters will appear here.'
+                ? 'New service invitations from requesters will appear here.'
                 : `Your ${activeTab} invitation history will appear here.`}
           </p>
           {(search || category) && (

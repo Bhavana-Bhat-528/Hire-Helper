@@ -44,3 +44,14 @@
      background: #E0DACB; 
      color: var(--ink-soft);
  } 
+
+
+.badge-assigned {
+    background: #E0F2FE;
+    color: #075985;
+}
+
+.badge-review {
+    background: #FEF3C7;
+    color: #92400E;
+}

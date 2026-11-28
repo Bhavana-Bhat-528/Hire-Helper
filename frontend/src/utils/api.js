@@ -85,7 +85,54 @@ async function request(endpoint, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, { ...options, headers });
+  const timeoutMs = options.timeout ?? (isFormData ? 60000 : 20000);
+  const controller = new AbortController();
+  let timedOut = false;
+  const timerId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const externalSignal = options.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  let response;
+  try {
+    const fetchOptions = { ...options, headers, signal: controller.signal };
+    delete fetchOptions.timeout;
+    response = await fetch(url, fetchOptions);
+  } catch (err) {
+    if (timedOut) {
+      const timeoutError = new Error('Request timed out. Please check your connection and try again.');
+      timeoutError.status = 408;
+      timeoutError.isTimeout = true;
+      throw timeoutError;
+    }
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const netError = new Error(
+      isOffline
+        ? 'You appear to be offline. Please check your internet connection.'
+        : 'Unable to reach the server. Please check your connection and try again.'
+    );
+    netError.isNetworkError = true;
+    throw netError;
+  } finally {
+    clearTimeout(timerId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+
   const isJson = response.headers.get('content-type')?.includes('application/json');
   const data = isJson ? await response.json() : await response.text();
 

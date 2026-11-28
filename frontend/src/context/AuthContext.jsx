@@ -35,6 +35,14 @@ export function AuthProvider({ children }) {
       setStoredAuth(data.user);
       return data.user;
     } catch (requestError) {
+      const status = requestError?.status;
+      const isAuthFailure = status === 401 || status === 403;
+      const cached = getStoredAuth();
+      if (!isAuthFailure && cached?.user && cached?.token) {
+        setUser(cached.user);
+        setError(requestError.message);
+        return cached.user;
+      }
       setUser(null);
       setStats(null);
       setError(requestError.message);
