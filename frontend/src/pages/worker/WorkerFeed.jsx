@@ -350,6 +350,7 @@ export default function WorkerFeed() {
   // Toast
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
+  const requestSeqRef = useRef(0);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -359,6 +360,7 @@ export default function WorkerFeed() {
 
   // ── Load jobs ──────────────────────────────────────────────────────────────
   const loadJobs = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     if (PREVIEW_MODE) {
       // Filter preview data client-side
       let filtered = [...PREVIEW_JOBS];
@@ -400,13 +402,17 @@ export default function WorkerFeed() {
       if (debouncedMax) params.set('maxBudget', debouncedMax);
 
       const data = await api.get(`/worker/jobs?${params}`);
+      if (seq !== requestSeqRef.current) return;
       setJobs(data.jobs || []);
       setTotal(data.total || 0);
       setPages(data.pages || 1);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(err.message || 'Failed to load jobs.');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [debouncedSearch, category, debouncedLocation, debouncedMin, debouncedMax, sort, page]);
 

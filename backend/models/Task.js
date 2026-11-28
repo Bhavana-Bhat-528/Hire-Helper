@@ -80,11 +80,15 @@ const taskSchema = new mongoose.Schema(
       startOtpIssuedAt: { type: Date, default: null },
       startOtpExpiresAt: { type: Date, default: null },
       startOtpAttempts: { type: Number, default: 0, select: false },
+      startOtpEmailSent: { type: Boolean, default: false },
+      startOtpEmailError: { type: String, default: '' },
       startVerifiedAt: { type: Date, default: null },
       completionOtpHash: { type: String, default: null, select: false },
       completionOtpIssuedAt: { type: Date, default: null },
       completionOtpExpiresAt: { type: Date, default: null },
       completionOtpAttempts: { type: Number, default: 0, select: false },
+      completionOtpEmailSent: { type: Boolean, default: false },
+      completionOtpEmailError: { type: String, default: '' },
       completionVerifiedAt: { type: Date, default: null },
       completedAt: { type: Date, default: null },
       reviewSubmitted: { type: Boolean, default: false },
@@ -118,9 +122,13 @@ const taskSchema = new mongoose.Schema(
   }
 );
 
-// Pre-save hook: validate deadline is strictly in the future
+// Pre-save hook: validate deadline is strictly in the future on creation or deadline change
 taskSchema.pre('save', function () {
-  if (this.deadline && new Date(this.deadline).getTime() <= Date.now()) {
+  if (
+    (this.isNew || this.isModified('deadline')) &&
+    this.deadline &&
+    new Date(this.deadline).getTime() <= Date.now()
+  ) {
     throw new Error('Deadline must be in the future');
   }
 });

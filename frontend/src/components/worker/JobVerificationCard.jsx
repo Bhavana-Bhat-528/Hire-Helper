@@ -37,8 +37,10 @@ export default function JobVerificationCard({ job, onUpdated }) {
 
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [requesting, setRequesting] = useState(false);
+  const [retryingEmail, setRetryingEmail] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
   const [notice, setNotice] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
   const inputRefs = useRef([]);
@@ -129,6 +131,7 @@ export default function JobVerificationCard({ job, onUpdated }) {
 
   const handleRequestOtp = async (kind) => {
     setError('');
+    setWarning('');
     setNotice('');
     setRequesting(true);
     try {
@@ -137,7 +140,11 @@ export default function JobVerificationCard({ job, onUpdated }) {
           ? `/worker/jobs/${taskId}/start-otp/request`
           : `/worker/jobs/${taskId}/completion-otp/request`;
       const res = await api.post(endpoint, {});
-      setNotice(res.message || 'Verification OTP sent to the customer.');
+      if (res.emailSent === false) {
+        setWarning(res.message || 'OTP sent via in-app notification, but email delivery failed.');
+      } else {
+        setNotice(res.message || 'Verification OTP sent to the customer.');
+      }
       if (onUpdated) await onUpdated();
     } catch (err) {
       setError(err.message || 'Unable to send verification OTP.');
@@ -145,6 +152,26 @@ export default function JobVerificationCard({ job, onUpdated }) {
       setRequesting(false);
     }
   };
+
+  const handleRetryEmail = async () => {
+    setError('');
+    setWarning('');
+    setNotice('');
+    setRetryingEmail(true);
+    try {
+      const res = await api.post(`/worker/jobs/${taskId}/otp/retry-email`, {});
+      setNotice(res.message || 'Verification OTP email sent to customer.');
+      if (onUpdated) await onUpdated();
+    } catch (err) {
+      setWarning(err.message || 'Email delivery failed. Customer can still view the OTP in notifications.');
+    } finally {
+      setRetryingEmail(false);
+    }
+  };
+
+  const emailFailedForPending =
+    (isStartPending && job.verification?.startOtpEmailSent === false && Boolean(job.verification?.startOtpEmailError)) ||
+    (isCompletionPending && job.verification?.completionOtpEmailSent === false && Boolean(job.verification?.completionOtpEmailError));
 
   const handleVerifyOtp = async (event, kind) => {
     event.preventDefault();
@@ -186,7 +213,14 @@ export default function JobVerificationCard({ job, onUpdated }) {
             {job.budget !== undefined ? ` · ₹${Number(job.budget).toLocaleString('en-IN')}` : ''}
           </p>
         </div>
-        <span className={`jvc-badge jvc-badge-${stageMeta.tone}`}>{stageMeta.label}</span>
+        <div className="jvc-badges">
+          {job.isOverdue && stage !== 'COMPLETED' && (
+            <span className="jvc-badge jvc-badge-overdue" title="Deadline has passed — please complete or coordinate with the requester">
+              OVERDUE
+            </span>
+          )}
+          <span className={`jvc-badge jvc-badge-${stageMeta.tone}`}>{stageMeta.label}</span>
+        </div>
       </div>
 
       {job.verification?.startVerifiedAt && stage !== 'COMPLETED' && (
@@ -196,6 +230,7 @@ export default function JobVerificationCard({ job, onUpdated }) {
       )}
 
       {error && <div className="jvc-alert jvc-alert-error" role="alert">{error}</div>}
+      {warning && <div className="jvc-alert jvc-alert-warning" role="status">{warning}</div>}
       {notice && <div className="jvc-alert jvc-alert-success" role="status">{notice}</div>}
 
       {stage === 'NOT_STARTED' && (
@@ -280,6 +315,16 @@ export default function JobVerificationCard({ job, onUpdated }) {
             >
               {cooldownLeftSec > 0 ? `Resend OTP (${cooldownLeftSec}s)` : 'Resend OTP'}
             </button>
+            {emailFailedForPending && !isOtpExpired && (
+              <button
+                type="button"
+                className="jvc-btn jvc-btn-outline"
+                disabled={retryingEmail}
+                onClick={handleRetryEmail}
+              >
+                {retryingEmail ? 'Retrying Email…' : 'Retry Email Delivery'}
+              </button>
+            )}
           </div>
         </form>
       )}

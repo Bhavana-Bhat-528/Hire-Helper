@@ -147,6 +147,11 @@ export default function WorkerJobDetail() {
           {/* Badges */}
           <div className="wjd-badges">
             <span className="wf-badge wf-badge-cat">{job.category}</span>
+            {job.isOverdue && job.status !== 'Completed' && (
+              <span className="wf-badge" style={{ background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c', border: '1px solid rgba(220, 38, 38, 0.25)' }}>
+                OVERDUE
+              </span>
+            )}
             {isUnavailable
               ? <span className="wf-badge" style={{ background: 'rgba(100,100,100,0.1)', color: '#555' }}>Closed</span>
               : <span className="wf-badge wf-badge-open">Open</span>

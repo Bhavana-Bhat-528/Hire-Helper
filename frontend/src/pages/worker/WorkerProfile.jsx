@@ -264,6 +264,16 @@ export default function WorkerProfile() {
       setError('About me must be 1,000 characters or fewer.');
       return;
     }
+    const expNum = Number(draft.experienceYears);
+    if (!Number.isFinite(expNum) || expNum < 0 || expNum > 60) {
+      setError('Years of experience must be between 0 and 60.');
+      return;
+    }
+    const rateNum = Number(draft.startingRate);
+    if (!Number.isFinite(rateNum) || rateNum < 0 || rateNum > 1000000) {
+      setError('Starting rate must be a valid non-negative amount.');
+      return;
+    }
     setSaving(true);
     try {
       const data = await api.patch('/worker/profile', {
@@ -302,7 +312,7 @@ export default function WorkerProfile() {
   };
 
   const uploadImage = async (file, type) => {
-    if (!file) return;
+    if (!file || uploading) return;
     if (!ACCEPTED_IMAGES.split(',').includes(file.type)) {
       setError('Choose a JPEG, PNG, or WEBP image.');
       return;
@@ -327,6 +337,7 @@ export default function WorkerProfile() {
   };
 
   const removeAvatar = async () => {
+    if (uploading) return;
     setUploading('avatar');
     setError('');
     try {
@@ -339,6 +350,7 @@ export default function WorkerProfile() {
   };
 
   const removePortfolioImage = async (imageId) => {
+    if (uploading) return;
     setUploading(imageId);
     setError('');
     try {

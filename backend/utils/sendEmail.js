@@ -29,13 +29,18 @@ export default async function sendEmail({
     to,
     subject,
     text,
-    html
+    html,
+    suppressDevBodyLog = false,
 }) {  
      if (!process.env.SMTP_HOST) {   
         if (process.env.NODE_ENV === 'production') {      
              throw new Error('SMTP is not configured');   
         }     
-        console.log(`\n[DEV EMAIL] To: ${to}\nSubject: ${subject}\n${text}\n`);    
+        if (suppressDevBodyLog) {
+            console.log(`\n[DEV EMAIL] To: ${to}\nSubject: ${subject}\n[Sensitive OTP content suppressed]\n`);
+        } else {
+            console.log(`\n[DEV EMAIL] To: ${to}\nSubject: ${subject}\n${text}\n`);
+        }
         return;  
     }
     await getTransporter().sendMail({    

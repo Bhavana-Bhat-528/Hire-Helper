@@ -11,8 +11,10 @@ import {
   generateSixDigitOtp,
   hashJobOtp,
   verifyJobOtpHash,
+  decryptOtpFromNotification,
   getCooldownRemainingSeconds,
 } from '../utils/jobOtp.js';
+import { sendJobVerificationOtpEmail } from '../utils/jobOtpEmail.js';
 
 async function clearTaskOtpNotifications(taskId, stage) {
   await Notification.updateMany(
@@ -114,7 +116,9 @@ export const requestStartOtp = async (req, res) => {
 
     await clearTaskOtpNotifications(task._id, 'start');
 
-    await dispatchNotification({
+    const requester = await User.findById(task.postedBy).select('name email role isVerified').lean();
+
+    const notifResult = await dispatchNotification({
       recipientId: task.postedBy,
       relatedTask: task,
       type: 'START_OTP_REQUESTED',
@@ -127,12 +131,52 @@ export const requestStartOtp = async (req, res) => {
       skipEmail: true,
     });
 
+    let emailSent = false;
+    let emailError = '';
+    try {
+      if (!requester?.email) {
+        throw new Error('Customer does not have a registered email address.');
+      }
+      await sendJobVerificationOtpEmail({
+        requesterEmail: requester.email,
+        requesterName: requester.name,
+        workerName: worker.name,
+        taskTitle: task.title,
+        stage: 'start',
+        otp,
+      });
+      emailSent = true;
+    } catch (mailErr) {
+      emailError = mailErr.message || 'Email delivery failed.';
+      console.error('Failed to send Start OTP email:', emailError);
+    }
+
+    await Task.updateOne(
+      { _id: task._id },
+      {
+        $set: {
+          'verification.startOtpEmailSent': emailSent,
+          'verification.startOtpEmailError': emailError,
+        },
+      }
+    );
+
     const refreshed = await Task.findById(task._id).lean();
     emitTaskUpdate(refreshed);
 
+    const inAppSent = Boolean(notifResult?.inAppSent);
+    const message = emailSent
+      ? 'Verification OTP has been sent to the customer through HireHelper notification and registered email.'
+      : inAppSent
+        ? 'Start verification OTP was sent via HireHelper notification, but email delivery failed. You can retry sending the email.'
+        : 'Start verification OTP was generated, but delivery encountered an issue.';
+
     return res.json({
       success: true,
-      message: 'Start verification OTP has been sent to the customer. Ask them to share the code with you.',
+      inAppSent,
+      emailSent,
+      ...(emailError ? { emailError } : {}),
+      message,
       expiresAt,
       cooldownSeconds: 60,
       verificationStage: 'START_OTP_PENDING',
@@ -321,7 +365,9 @@ export const requestCompletionOtp = async (req, res) => {
 
     await clearTaskOtpNotifications(task._id, 'completion');
 
-    await dispatchNotification({
+    const requester = await User.findById(task.postedBy).select('name email role isVerified').lean();
+
+    const notifResult = await dispatchNotification({
       recipientId: task.postedBy,
       relatedTask: task,
       type: 'COMPLETION_OTP_REQUESTED',
@@ -334,12 +380,52 @@ export const requestCompletionOtp = async (req, res) => {
       skipEmail: true,
     });
 
+    let emailSent = false;
+    let emailError = '';
+    try {
+      if (!requester?.email) {
+        throw new Error('Customer does not have a registered email address.');
+      }
+      await sendJobVerificationOtpEmail({
+        requesterEmail: requester.email,
+        requesterName: requester.name,
+        workerName: worker.name,
+        taskTitle: task.title,
+        stage: 'completion',
+        otp,
+      });
+      emailSent = true;
+    } catch (mailErr) {
+      emailError = mailErr.message || 'Email delivery failed.';
+      console.error('Failed to send Completion OTP email:', emailError);
+    }
+
+    await Task.updateOne(
+      { _id: task._id },
+      {
+        $set: {
+          'verification.completionOtpEmailSent': emailSent,
+          'verification.completionOtpEmailError': emailError,
+        },
+      }
+    );
+
     const refreshed = await Task.findById(task._id).lean();
     emitTaskUpdate(refreshed);
 
+    const inAppSent = Boolean(notifResult?.inAppSent);
+    const message = emailSent
+      ? 'Verification OTP has been sent to the customer through HireHelper notification and registered email.'
+      : inAppSent
+        ? 'Completion verification OTP was sent via HireHelper notification, but email delivery failed. You can retry sending the email.'
+        : 'Completion verification OTP was generated, but delivery encountered an issue.';
+
     return res.json({
       success: true,
-      message: 'Completion verification OTP has been sent to the customer. Ask them to share the code with you.',
+      inAppSent,
+      emailSent,
+      ...(emailError ? { emailError } : {}),
+      message,
       expiresAt,
       cooldownSeconds: 60,
       verificationStage: 'COMPLETION_OTP_PENDING',
@@ -602,6 +688,104 @@ export const submitReviewAndComplete = async (req, res) => {
     }
     console.error('Error completing task with review:', error);
     return res.status(500).json({ message: 'Server error while completing task.' });
+  }
+};
+
+/**
+ * POST /api/worker/jobs/:taskId/otp/retry-email
+ * Retries sending the SAME active (unexpired, unused) OTP to the Requester's registered email
+ * without generating a new OTP or creating duplicate in-app notifications.
+ */
+export const retryOtpEmail = async (req, res) => {
+  try {
+    const ctx = await requireAssignedWorkerTask(
+      req,
+      res,
+      '+verification.startOtpHash +verification.completionOtpHash'
+    );
+    if (!ctx) return;
+    const { worker, task } = ctx;
+
+    const v = task.verification || {};
+    let stage = null;
+    let activeHash = null;
+    let expiresAt = null;
+
+    if (v.stage === 'START_OTP_PENDING') {
+      stage = 'start';
+      activeHash = v.startOtpHash;
+      expiresAt = v.startOtpExpiresAt;
+    } else if (v.stage === 'COMPLETION_OTP_PENDING') {
+      stage = 'completion';
+      activeHash = v.completionOtpHash;
+      expiresAt = v.completionOtpExpiresAt;
+    } else {
+      return res.status(409).json({ message: 'No pending OTP verification found for this task.' });
+    }
+
+    const now = new Date();
+    if (!activeHash || !expiresAt || new Date(expiresAt).getTime() <= now.getTime()) {
+      return res.status(400).json({ message: 'This OTP has expired. Please request a new OTP.' });
+    }
+
+    const notif = await Notification.findOne({
+      relatedTask: task._id,
+      user: task.postedBy,
+      otpStage: stage,
+      otpCiphertext: { $ne: null },
+      otpExpiresAt: { $gt: now },
+    })
+      .select('+otpCiphertext')
+      .sort({ createdAt: -1 });
+
+    const activeOtp = notif ? decryptOtpFromNotification(notif.otpCiphertext) : null;
+    if (!activeOtp) {
+      return res.status(400).json({
+        message: 'Active OTP could not be retrieved for email retry. Please request a new OTP.',
+      });
+    }
+
+    const requester = await User.findById(task.postedBy).select('name email').lean();
+    if (!requester?.email) {
+      return res.status(400).json({ message: 'Customer does not have a registered email address.' });
+    }
+
+    try {
+      await sendJobVerificationOtpEmail({
+        requesterEmail: requester.email,
+        requesterName: requester.name,
+        workerName: worker.name,
+        taskTitle: task.title,
+        stage,
+        otp: activeOtp,
+      });
+    } catch (mailErr) {
+      const errMsg = mailErr.message || 'Email delivery failed.';
+      console.error('Retry OTP email failed:', errMsg);
+      const errField = stage === 'start' ? 'verification.startOtpEmailError' : 'verification.completionOtpEmailError';
+      await Task.updateOne({ _id: task._id }, { $set: { [errField]: errMsg } });
+      return res.status(502).json({
+        success: false,
+        emailSent: false,
+        message: 'Email delivery failed again. The customer can still view the OTP in their HireHelper notifications.',
+      });
+    }
+
+    const sentField = stage === 'start' ? 'verification.startOtpEmailSent' : 'verification.completionOtpEmailSent';
+    const errField = stage === 'start' ? 'verification.startOtpEmailError' : 'verification.completionOtpEmailError';
+    await Task.updateOne({ _id: task._id }, { $set: { [sentField]: true, [errField]: '' } });
+
+    const refreshed = await Task.findById(task._id).lean();
+    emitTaskUpdate(refreshed);
+
+    return res.json({
+      success: true,
+      emailSent: true,
+      message: 'Verification OTP has been sent to the customer through HireHelper notification and registered email.',
+    });
+  } catch (error) {
+    console.error('Error retrying OTP email:', error);
+    return res.status(500).json({ message: 'Server error while retrying OTP email.' });
   }
 };
 

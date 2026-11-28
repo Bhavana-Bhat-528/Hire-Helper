@@ -37,6 +37,10 @@ async function requireWorker(req, res) {
     res.status(401).json({ message: 'Authentication required. Worker account not found.' });
     return null;
   }
+  if (worker.isSuspended) {
+    res.status(403).json({ message: 'Your account has been suspended. Please contact support.', suspended: true });
+    return null;
+  }
   if (worker.role !== 'jobseeker') {
     res.status(403).json({ message: 'Access denied. This endpoint is restricted to skilled workers.' });
     return null;
@@ -147,7 +151,7 @@ export const getWorkerDashboard = async (req, res) => {
       .limit(10)
       .lean();
 
-    const assignedJobs = await Task.find({
+    const rawAssignedJobs = await Task.find({
       assignedTo: workerId,
       status: { $in: ['Assigned', 'In Progress', 'Awaiting Review', 'Completed'] },
     })
@@ -156,6 +160,11 @@ export const getWorkerDashboard = async (req, res) => {
       .select('title category budget location deadline status verification postedBy createdAt updatedAt')
       .populate('postedBy', 'name avatarUrl')
       .lean();
+
+    const assignedJobs = rawAssignedJobs.map((job) => ({
+      ...job,
+      isOverdue: job.status !== 'Completed' && isTaskExpired(job, now),
+    }));
 
     const availabilityConfigured = false;
     const freeSlots = null;
@@ -298,6 +307,10 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
   }
   if (task.status !== 'Open' || task.assignedTo) {
     throw new RequestActionError(409, 'This task is no longer available to accept.');
+  }
+  const requester = await User.findById(task.postedBy).select('isSuspended').lean();
+  if (!requester || requester.isSuspended) {
+    throw new RequestActionError(409, 'The requester account for this task is no longer active.');
   }
   const now = new Date();
   if (isTaskExpired(task, now)) {
@@ -801,18 +814,33 @@ export const getPublicJobs = async (req, res) => {
       filter.category = category;
     }
 
-    if (location) {
-      filter.location = { $regex: location.trim(), $options: 'i' };
+    if (typeof location === 'string' && location.trim()) {
+      filter.location = { $regex: escapeRegex(location.trim().slice(0, 100)), $options: 'i' };
     }
 
     if (minBudget !== undefined || maxBudget !== undefined) {
-      filter.budget = {};
-      if (minBudget !== undefined) filter.budget.$gte = Number(minBudget);
-      if (maxBudget !== undefined) filter.budget.$lte = Number(maxBudget);
+      const budgetFilter = {};
+      if (minBudget !== undefined && minBudget !== '') {
+        const minNum = Number(minBudget);
+        if (!Number.isFinite(minNum) || minNum < 0) {
+          return res.status(400).json({ message: 'Minimum budget must be a non-negative number.' });
+        }
+        budgetFilter.$gte = minNum;
+      }
+      if (maxBudget !== undefined && maxBudget !== '') {
+        const maxNum = Number(maxBudget);
+        if (!Number.isFinite(maxNum) || maxNum < 0) {
+          return res.status(400).json({ message: 'Maximum budget must be a non-negative number.' });
+        }
+        budgetFilter.$lte = maxNum;
+      }
+      if (Object.keys(budgetFilter).length > 0) {
+        filter.budget = budgetFilter;
+      }
     }
 
-    if (search && search.trim()) {
-      const q = search.trim();
+    if (typeof search === 'string' && search.trim()) {
+      const q = escapeRegex(search.trim().slice(0, 100));
       filter.$or = [
         { title:       { $regex: q, $options: 'i' } },
         { description: { $regex: q, $options: 'i' } },
@@ -888,6 +916,10 @@ export const getJobById = async (req, res) => {
     const worker = await requireWorker(req, res);
     if (!worker) return;
 
+    if (!mongoose.isValidObjectId(req.params.taskId)) {
+      return res.status(400).json({ message: 'A valid job ID is required.' });
+    }
+
     const task = await Task.findById(req.params.taskId)
       .populate('postedBy', 'name avatarUrl')
       .lean();
@@ -902,11 +934,17 @@ export const getJobById = async (req, res) => {
     }).select('status proposedPrice createdAt').lean();
 
     const expired = isTaskExpired(task);
-    const isWorkerInvolved = Boolean(myApp) || String(task.assignedTo) === String(worker._id);
+    const isAssignedToMe = String(task.assignedTo) === String(worker._id);
+    const isWorkerInvolved = Boolean(myApp) || isAssignedToMe;
     if (expired && !isWorkerInvolved) {
       return res.status(410).json({
         message: 'This task has expired because its deadline has passed.',
         expired: true,
+      });
+    }
+    if (task.status === 'Closed' && !isWorkerInvolved) {
+      return res.status(410).json({
+        message: 'This task has been cancelled by the requester.',
       });
     }
 
@@ -915,6 +953,7 @@ export const getJobById = async (req, res) => {
       job: {
         ...task,
         isExpired: expired,
+        isOverdue: isAssignedToMe && task.status !== 'Completed' && task.status !== 'Closed' && expired,
         myApplicationStatus: myApp?.status || null,
         myProposedPrice:     myApp?.proposedPrice || null,
         myAppliedAt:         myApp?.createdAt || null,
@@ -939,7 +978,10 @@ export const applyForJob = async (req, res) => {
     if (!worker) return;
 
     const { taskId } = req.params;
-    const { proposedPrice, coverMessage = '' } = req.body;
+    if (!mongoose.isValidObjectId(taskId)) {
+      return res.status(400).json({ message: 'A valid job ID is required.' });
+    }
+    const { proposedPrice, coverMessage = '' } = req.body || {};
 
     // Input validation
     if (proposedPrice === undefined || proposedPrice === null || proposedPrice === '') {
@@ -957,9 +999,12 @@ export const applyForJob = async (req, res) => {
     }
 
     // Task validation
-    const task = await Task.findById(taskId).populate('postedBy', 'name _id');
+    const task = await Task.findById(taskId).populate('postedBy', 'name _id isSuspended');
     if (!task) {
       return res.status(404).json({ message: 'Job not found.' });
+    }
+    if (!task.postedBy || task.postedBy.isSuspended) {
+      return res.status(409).json({ message: 'The requester account for this job is no longer active.' });
     }
     if (task.status !== 'Open') {
       return res.status(409).json({ message: `This job is no longer accepting applications (status: ${task.status}).` });

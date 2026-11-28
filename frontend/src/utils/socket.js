@@ -1,7 +1,8 @@
 import { io } from 'socket.io-client';
-import { getStoredAuth } from './api.js';
+import { getStoredAuth, clearStoredAuth } from './api.js';
 
 let socket = null;
+let socketToken = null;
 
 export function connectSocket() {
   const { token } = getStoredAuth();
@@ -10,19 +11,41 @@ export function connectSocket() {
     return null;
   }
 
-  if (socket && socket.connected) {
+  if (socket && socketToken !== token) {
+    socket.disconnect();
+    socket = null;
+    socketToken = null;
+  }
+
+  if (socket) {
+    if (!socket.connected) {
+      socket.connect();
+    }
     return socket;
   }
 
+  socketToken = token;
   socket = io({
     path: '/socket.io',
     autoConnect: true,
     transports: ['websocket', 'polling'],
-    auth: { token },
+    auth: (cb) => {
+      cb({ token: getStoredAuth().token });
+    },
   });
 
-  socket.on('connect_error', () => {
-    // quiet reconnect handling; the app refreshes on valid events from the backend
+  socket.on('connect_error', (err) => {
+    const msg = String(err?.message || '').toLowerCase();
+    if (
+      msg.includes('invalid') ||
+      msg.includes('expired') ||
+      msg.includes('suspended') ||
+      msg.includes('unauthorized')
+    ) {
+      clearStoredAuth();
+      window.dispatchEvent(new Event('hire-helper:auth-expired'));
+      disconnectSocket();
+    }
   });
 
   return socket;

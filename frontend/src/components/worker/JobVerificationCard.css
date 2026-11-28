@@ -39,12 +39,25 @@
   color: var(--ink-soft, #6E6659);
 }
 
+.jvc-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .jvc-badge {
   padding: 5px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.jvc-badge-overdue {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.25);
 }
 
 .jvc-badge-assigned {
@@ -244,3 +257,9 @@
   }
 }
 
+
+.jvc-alert-warning {
+  background: #FFFBEB;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
