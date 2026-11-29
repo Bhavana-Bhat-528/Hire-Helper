@@ -6,13 +6,13 @@ import {
   BadgeCheck,
   ArrowRight,
   Users,
+  X,
 } from 'lucide-react';
 import './ServiceProviders.css';
 import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
 import api from '../utils/api.js';
-import { formatINR } from '../utils/currency.js';
 import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
 const CATEGORIES = [
@@ -31,7 +31,7 @@ export default function ServiceProviders({
   onViewProviderProfile,
   initialCategory,
 }) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const urlCategory = searchParams.get('category');
   const urlSearch = searchParams.get('search') || '';
   const resolvedInitialCategory =
@@ -44,26 +44,6 @@ export default function ServiceProviders({
   const [locationFilter, setLocationFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  const [openTasks, setOpenTasks] = useState([]);
-  const [selectedTaskId, setSelectedTaskId] = useState(queryTaskId);
-
-  useEffect(() => {
-    async function fetchUserOpenTasks() {
-      try {
-        const data = await api.get('/tasks/my?status=Open');
-        if (data && data.tasks) {
-          setOpenTasks(data.tasks);
-          if (!queryTaskId && data.tasks.length === 1) {
-            setSelectedTaskId(data.tasks[0]._id || data.tasks[0].id);
-          }
-        }
-      } catch (err) {
-        console.warn('Could not load user open tasks in ServiceProviders:', err.message);
-      }
-    }
-    fetchUserOpenTasks();
-  }, [queryTaskId]);
 
   const fetchProviders = useCallback(async () => {
     try {
@@ -92,13 +72,19 @@ export default function ServiceProviders({
 
   const handleProviderClick = (providerId) => {
     if (onViewProviderProfile) {
-      onViewProviderProfile(providerId, selectedTaskId || undefined);
+      onViewProviderProfile(providerId, queryTaskId || undefined);
     }
   };
 
-  const activeTask = openTasks.find(
-    (t) => (t._id || t.id)?.toString() === selectedTaskId?.toString()
+  const hasActiveFilters = Boolean(
+    search.trim() || locationFilter.trim() || selectedCategory !== 'All'
   );
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setLocationFilter('');
+    setSelectedCategory('All');
+  };
 
   return (
     <div className="providers-page-container">
@@ -126,6 +112,19 @@ export default function ServiceProviders({
               aria-label="Filter by location"
             />
           </div>
+
+          {hasActiveFilters && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleResetFilters}
+              style={{ height: '42px' }}
+            >
+              <X size={14} />
+              <span>Clear Filters</span>
+            </Button>
+          )}
         </div>
 
         <div className="providers-category-row">
@@ -140,51 +139,6 @@ export default function ServiceProviders({
             </FilterPill>
           ))}
         </div>
-
-        {openTasks.length > 0 && (
-          <div className="task-filter-strip">
-            <span className="task-filter-label">
-              Checking availability for:
-            </span>
-            <select
-              className="task-filter-select"
-              value={selectedTaskId}
-              onChange={(e) => {
-                const val = e.target.value;
-                setSelectedTaskId(val);
-                if (val) {
-                  setSearchParams({ taskId: val });
-                } else {
-                  setSearchParams({});
-                }
-              }}
-            >
-              <option value="">All Tasks (General Discovery)</option>
-              {openTasks.map((t) => (
-                <option key={t._id || t.id} value={t._id || t.id}>
-                  {t.title} ({formatINR(t.budget)})
-                </option>
-              ))}
-            </select>
-            {selectedTaskId && (
-              <button
-                type="button"
-                className="task-filter-clear"
-                onClick={() => {
-                  setSelectedTaskId('');
-                  setSearchParams({});
-                }}
-              >
-                Clear filter
-              </button>
-            )}
-            {activeTask && (
-              <span className="task-filter-hint">
-                Showing eligibility for <strong>{activeTask.title}</strong>
-              </span>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Grid of Providers */}
@@ -208,14 +162,7 @@ export default function ServiceProviders({
           <p style={{ color: 'var(--ink-soft)', maxWidth: '420px', margin: '0 auto 20px' }}>
             Try adjusting your search or clearing filters. You can also post an open request so providers can reach out to you.
           </p>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setSearch('');
-              setLocationFilter('');
-              setSelectedCategory('All');
-            }}
-          >
+          <Button variant="primary" onClick={handleResetFilters}>
             Reset Filters
           </Button>
         </div>
@@ -231,15 +178,6 @@ export default function ServiceProviders({
                   .toUpperCase()
                   .slice(0, 2)
               : 'SP';
-
-            const targetPId = pId.toString();
-            const pInteraction = activeTask?.applicants?.find((app) => {
-              const applicantId = (app.applicant?._id || app.applicant?.id || app.applicant)?.toString();
-              return applicantId === targetPId;
-            });
-            const isDeclined = pInteraction?.status === 'rejected' && pInteraction?.requestType === 'direct_invitation';
-            const isPending = pInteraction?.status === 'pending';
-            const isAccepted = pInteraction?.status === 'accepted';
             const locationText = [p.workerProfile?.city, p.workerProfile?.state].filter(Boolean).join(', ');
             const bioSnippet = p.workerProfile?.bio || '';
 
@@ -274,15 +212,6 @@ export default function ServiceProviders({
                       <span className={`prov-status-chip ${p.workerProfile?.isAvailable === false ? 'unavailable' : 'available'}`}>
                         {p.workerProfile?.isAvailable === false ? 'Unavailable' : 'Available'}
                       </span>
-                      {isDeclined && (
-                        <span className="prov-status-chip declined">Request Declined</span>
-                      )}
-                      {isPending && (
-                        <span className="prov-status-chip pending">Request Pending</span>
-                      )}
-                      {isAccepted && (
-                        <span className="prov-status-chip accepted">Accepted</span>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -325,7 +254,7 @@ export default function ServiceProviders({
 
                 <div className="provider-card-actions">
                   <Button
-                    variant={isDeclined ? 'danger-outline' : 'outline'}
+                    variant="outline"
                     size="sm"
                     style={{ flex: 1 }}
                     onClick={(e) => {
@@ -333,7 +262,7 @@ export default function ServiceProviders({
                       handleProviderClick(pId);
                     }}
                   >
-                    <span>{isDeclined ? 'Request Declined — View Profile' : 'View Profile'}</span>
+                    <span>View Profile</span>
                     <ArrowRight size={14} />
                   </Button>
                 </div>
