@@ -24,7 +24,7 @@ html {
   gap: 8px;
   padding: 10px 18px;
   border-radius: 10px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -155,14 +155,14 @@ html {
 }
 
 .lh-brand-text strong {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 19px;
   font-weight: 700;
   color: var(--teal-dark, #0A413D);
 }
 
 .lh-brand-text small {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -243,7 +243,7 @@ html {
 
 .lh-eyebrow {
   display: inline-block;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
@@ -367,7 +367,7 @@ html {
 }
 
 .lh-stat-value {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 28px;
   font-weight: 700;
   color: var(--teal, #0E5C56);
@@ -402,7 +402,7 @@ html {
   background: transparent;
   padding: 9px 18px;
   border-radius: 9px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-soft, #6E6659);
@@ -454,7 +454,7 @@ html {
 }
 
 .lh-step-num {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 13px;
   font-weight: 600;
   color: #10B981;
@@ -736,7 +736,7 @@ html {
 
 .lh-trust-tag {
   display: inline-block;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;

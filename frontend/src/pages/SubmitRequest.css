@@ -8,9 +8,10 @@
 }
 
 .submit-header-intro h2 {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
   margin: 0 0 6px;
   color: var(--ink);
 }
@@ -90,9 +91,10 @@
 }
 
 .form-section-title {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
   color: var(--ink);
   margin: 0;
 }
@@ -172,7 +174,7 @@
   background: none;
   border: none;
   color: var(--ink-soft);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-primary);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;

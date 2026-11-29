@@ -403,14 +403,14 @@ export default function Settings({ showToast }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', fontSize: '13px' }}>
           <div style={{ background: 'var(--bg)', padding: '14px', borderRadius: '8px' }}>
             <span style={{ color: 'var(--ink-soft)', display: 'block', marginBottom: '4px' }}>Platform Role</span>
-            <strong style={{ color: 'var(--teal-dark)', fontFamily: 'IBM Plex Mono' }}>
+            <strong style={{ color: 'var(--teal-dark)', fontFamily: 'var(--font-primary)' }}>
               {user?.role === 'business' ? 'Service Requester (Business)' : user?.role || 'User'}
             </strong>
           </div>
 
           <div style={{ background: 'var(--bg)', padding: '14px', borderRadius: '8px' }}>
             <span style={{ color: 'var(--ink-soft)', display: 'block', marginBottom: '4px' }}>Identity Verification</span>
-            <strong style={{ color: user?.isVerified ? 'var(--teal)' : 'var(--coral)', fontFamily: 'IBM Plex Mono' }}>
+            <strong style={{ color: user?.isVerified ? 'var(--teal)' : 'var(--coral)', fontFamily: 'var(--font-primary)' }}>
               {user?.isVerified ? '✓ Verified Account' : 'Pending Verification'}
             </strong>
           </div>

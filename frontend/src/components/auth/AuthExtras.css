@@ -27,7 +27,7 @@
     border: 0;   
     background: none;   
     cursor: pointer;   
-    font: 600 13px 'Work Sans', sans-serif; }
+    font: 600 13px var(--font-primary); }
 
 .auth-link-btn:disabled {   
     color: var(--ink-soft);   

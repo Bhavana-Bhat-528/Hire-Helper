@@ -364,7 +364,8 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '8px',
-                                    fontFamily: 'IBM Plex Mono, monospace',
+                                    fontFamily: 'var(--font-primary)',
+                                    fontVariantNumeric: 'tabular-nums',
                                   }}
                                 >
                                   <span style={{ fontSize: '11px', color: 'var(--forest)', fontWeight: 600 }}>OTP:</span>

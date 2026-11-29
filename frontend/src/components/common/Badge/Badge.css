@@ -2,9 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-primary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   padding: 3px 10px;
   border-radius: var(--radius-sm);
   letter-spacing: 0.01em;

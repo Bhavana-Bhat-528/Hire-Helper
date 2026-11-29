@@ -1,5 +1,6 @@
 input, textarea, select {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-primary);
+  font-weight: var(--font-weight-regular);
   width: 100%;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -25,9 +26,9 @@ input::placeholder, textarea::placeholder {
 }
 
 label {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-primary);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--ink);
   display: block;
   margin-bottom: 6px;

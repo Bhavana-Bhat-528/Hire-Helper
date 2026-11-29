@@ -348,7 +348,8 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '12px',
-                        fontFamily: 'IBM Plex Mono, monospace',
+                        fontFamily: 'var(--font-primary)',
+                        fontVariantNumeric: 'tabular-nums',
                       }}
                     >
                       <span style={{ fontSize: '12px', color: '#065F46', fontWeight: 600 }}>

@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   color: var(--forest);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   flex-shrink: 0;
   border: 1px solid rgba(18, 63, 58, 0.12);
 }

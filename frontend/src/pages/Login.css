@@ -32,7 +32,7 @@
   border-radius: 11px;
   background: var(--marigold);
   color: var(--teal-dark);
-  font: 800 22px 'Fraunces', serif;
+  font: 800 22px var(--font-primary);
 }
 
 .login-brand-name,
@@ -42,7 +42,7 @@
 
 .login-brand-name {
   color: var(--teal-dark);
-  font: 700 18px 'Fraunces', serif;
+  font: 700 18px var(--font-primary);
 }
 
 .login-brand-tagline {
@@ -84,7 +84,7 @@
   border-radius: 8px;
   background: #fff;
   color: var(--ink);
-  font: 400 14px 'Work Sans', sans-serif;
+  font: 400 14px var(--font-primary);
 }
 
 .login-field input:focus {
@@ -105,7 +105,7 @@
   background: var(--teal);
   color: #fff;
   cursor: pointer;
-  font: 600 14px 'Work Sans', sans-serif;
+  font: 600 14px var(--font-primary);
 }
 
 .login-submit:hover:not(:disabled) {

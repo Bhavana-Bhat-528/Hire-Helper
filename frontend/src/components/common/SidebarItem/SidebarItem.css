@@ -1,9 +1,9 @@
 .side-item {
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-primary);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   margin-bottom: 3px;
   color: rgba(217, 229, 222, 0.82);
   cursor: pointer;

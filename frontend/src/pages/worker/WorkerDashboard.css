@@ -88,7 +88,7 @@
   padding: 10px 22px;
   font-size: 14px;
   font-weight: 600;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   cursor: pointer;
   transition: background 0.15s ease;
   margin-top: 8px;
@@ -138,7 +138,7 @@
   padding: 1px 5px;
   border-radius: 4px;
   font-size: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
 }
 
 /* ── Development preview banner ──────────────────────────────────────── */
@@ -166,7 +166,7 @@
   padding: 1px 5px;
   border-radius: 4px;
   font-size: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
 }
 
 /* ── Welcome Banner ──────────────────────────────────────────────────── */
@@ -211,7 +211,7 @@
 .wd-banner-text {}
 
 .wd-banner-greeting {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 28px;
   font-weight: 700;
   margin: 0 0 4px;
@@ -226,7 +226,7 @@
 
 .wd-banner-date {
   font-size: 13px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   opacity: 0.65;
   background: rgba(255, 255, 255, 0.1);
   display: inline-block;
@@ -259,7 +259,7 @@
   padding: 4px 12px;
   font-size: 12px;
   font-weight: 600;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   white-space: nowrap;
 }
 
@@ -320,7 +320,7 @@
 .wd-stat-body {}
 
 .wd-stat-value {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 34px;
   font-weight: 700;
   color: var(--ink);
@@ -331,7 +331,7 @@
 .wd-stat-value.null-val {
   font-size: 18px;
   color: var(--ink-soft);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
 }
 
 .wd-stat-label {
@@ -362,7 +362,7 @@
 }
 
 .wd-section-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 20px;
   font-weight: 700;
   color: var(--ink);
@@ -376,7 +376,7 @@
   padding: 7px 14px;
   font-size: 13px;
   font-weight: 600;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   color: var(--teal);
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease;
@@ -419,7 +419,7 @@
   min-width: 48px;
   border: 1px solid transparent;
   background: none;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
 }
 
 .wd-week-day:hover {
@@ -442,7 +442,7 @@
   color: var(--ink-soft);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
 }
 
 .wd-week-day.selected .wd-week-day-name,
@@ -459,7 +459,7 @@
   font-size: 18px;
   font-weight: 700;
   color: var(--ink);
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   line-height: 1;
 }
 
@@ -512,7 +512,7 @@
 
 .wd-appt-time {
   font-size: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   color: var(--teal-dark);
   font-weight: 600;
   min-width: 100px;
@@ -541,7 +541,7 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   background: var(--teal-soft);
   color: var(--teal-dark);
   white-space: nowrap;
@@ -559,7 +559,7 @@
   color: var(--ink-soft);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   margin-bottom: 10px;
   margin-top: 4px;
 }
@@ -593,7 +593,7 @@
 .wd-unsched-cat {
   font-size: 11px;
   color: var(--ink-soft);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
 }
 
 /* ── Pending Requests ────────────────────────────────────────────────── */
@@ -632,7 +632,7 @@
 .wd-req-pending-badge {
   font-size: 10px;
   font-weight: 700;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   text-transform: uppercase;
   background: var(--marigold-soft);
   color: #92400E;
@@ -666,7 +666,7 @@
 .wd-req-date {
   font-size: 11px;
   color: var(--ink-soft);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -715,7 +715,7 @@
   background: var(--teal-soft);
   padding: 2px 8px;
   border-radius: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 12px;
 }
 
@@ -759,7 +759,7 @@
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   text-align: left;
   width: 100%;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
 }
 
 .wd-quick-card:hover {
@@ -843,7 +843,7 @@
 .wd-activity-time {
   font-size: 11px;
   color: var(--ink-soft);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
 }
 
 .wd-activity-unread {

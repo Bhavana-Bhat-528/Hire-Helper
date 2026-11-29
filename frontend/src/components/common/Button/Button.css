@@ -1,6 +1,6 @@
 .btn {
-  font-family: 'DM Sans', sans-serif;
-  font-weight: 500;
+  font-family: var(--font-primary);
+  font-weight: var(--font-weight-medium);
   font-size: 14px;
   line-height: 1;
   height: 40px;

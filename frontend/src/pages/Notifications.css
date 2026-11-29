@@ -42,10 +42,11 @@
   background: var(--coral-soft);
   color: #A8351E;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   padding: 3px 10px;
   border-radius: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .notifications-unread-badge.all-read {
@@ -183,7 +184,8 @@
 .notif-timestamp-row {
   font-size: 11px;
   color: var(--ink-soft);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
+  font-variant-numeric: tabular-nums;
   margin-top: 2px;
 }
 

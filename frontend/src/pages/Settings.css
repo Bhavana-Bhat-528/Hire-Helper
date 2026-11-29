@@ -110,8 +110,8 @@
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-weight: 600;
+  font-family: var(--font-primary);
+  font-weight: var(--font-weight-semibold);
   color: var(--teal-dark);
   background: var(--teal-soft);
   padding: 2px 8px;
