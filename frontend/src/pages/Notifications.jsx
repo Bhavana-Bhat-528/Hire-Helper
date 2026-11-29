@@ -1,5 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Inbox,
+  Handshake,
+  AlertCircle,
+  CheckCircle2,
+  Bell,
+  Check,
+  Trash2,
+} from 'lucide-react';
 import './Notifications.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
@@ -163,15 +172,15 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
   const getNotificationIcon = (type) => {
     switch (type) {
       case 'REQUEST_RECEIVED':
-        return { symbol: '📥', chipClass: 'received' };
+        return { symbol: <Inbox size={17} />, chipClass: 'received' };
       case 'REQUEST_ACCEPTED':
-        return { symbol: '🤝', chipClass: 'accepted' };
+        return { symbol: <Handshake size={17} />, chipClass: 'accepted' };
       case 'REQUEST_REJECTED':
-        return { symbol: '⚠️', chipClass: 'rejected' };
+        return { symbol: <AlertCircle size={17} />, chipClass: 'rejected' };
       case 'TASK_COMPLETED':
-        return { symbol: '🏆', chipClass: 'completed' };
+        return { symbol: <CheckCircle2 size={17} />, chipClass: 'completed' };
       default:
-        return { symbol: '🔔', chipClass: 'general' };
+        return { symbol: <Bell size={17} />, chipClass: 'general' };
     }
   };
 
@@ -207,7 +216,8 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
               disabled={Boolean(actionInProgress)}
               onClick={handleMarkAllRead}
             >
-              {actionInProgress === 'mark-all' ? 'Marking...' : '✓ Mark All as Read'}
+              <Check size={14} />
+              <span>{actionInProgress === 'mark-all' ? 'Marking...' : 'Mark All as Read'}</span>
             </Button>
           )}
 

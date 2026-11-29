@@ -7,7 +7,9 @@
 }
 
 .settings-card {
-  padding: 32px;
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
 }
 
 .settings-section-title {

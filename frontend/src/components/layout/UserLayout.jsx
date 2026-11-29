@@ -1,5 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Home,
+  ClipboardList,
+  PlusCircle,
+  Users,
+  Bell,
+  Settings as SettingsIcon,
+  LogOut,
+  Menu,
+  Plus,
+  Check,
+  X,
+  ArrowRight,
+} from 'lucide-react';
 import './UserLayout.css';
 import SidebarItem from '../common/SidebarItem/SidebarItem.jsx';
 import Avatar from '../common/Avatar/Avatar.jsx';
@@ -16,7 +30,6 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
   const [unreadCount, setUnreadCount] = useState(0);
   const notifContainerRef = useRef(null);
 
-  // Close dropdown on outside click or Escape key
   useEffect(() => {
     if (!notifDropdownOpen) return;
 
@@ -110,11 +123,13 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
   const getPageTitle = () => {
     switch (currentTab) {
       case 'feed':
-        return 'Activity & Feed';
+        return 'Home';
       case 'my-requests':
         return 'My Requests';
+      case 'task-details':
+        return 'Request Details';
       case 'submit-request':
-        return 'Submit a New Request';
+        return 'Submit a Request';
       case 'providers':
         return 'Service Providers';
       case 'provider-profile':
@@ -124,13 +139,12 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
       case 'settings':
         return 'Account Settings';
       default:
-        return 'Dashboard';
+        return 'Hire-Helper';
     }
   };
 
   return (
     <div className="app-container">
-      {/* Mobile Backdrop */}
       {mobileMenuOpen && (
         <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />
       )}
@@ -141,12 +155,12 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
           <div className="brand-logo-icon">H</div>
           <div className="brand-text">
             <h1>Hire-Helper</h1>
-            <p>Everyday Services Solved</p>
+            <p>Everyday Services</p>
           </div>
         </div>
 
-        <div className="nav-section">
-          <div className="nav-group-title">User Portal</div>
+        <nav className="nav-section" aria-label="Main navigation">
+          <div className="nav-group-title">Workspace</div>
 
           <SidebarItem
             active={currentTab === 'feed'}
@@ -155,24 +169,18 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               setMobileMenuOpen(false);
             }}
           >
-            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
+            <Home size={17} strokeWidth={1.85} />
             <span>Feed</span>
           </SidebarItem>
 
           <SidebarItem
-            active={currentTab === 'my-requests'}
+            active={currentTab === 'my-requests' || currentTab === 'task-details'}
             onClick={() => {
               onNavigate('my-requests');
               setMobileMenuOpen(false);
             }}
           >
-            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-            </svg>
+            <ClipboardList size={17} strokeWidth={1.85} />
             <span>My Requests</span>
             {stats?.activeRequests > 0 && (
               <span className="nav-badge">{stats.activeRequests}</span>
@@ -186,11 +194,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               setMobileMenuOpen(false);
             }}
           >
-            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="16" />
-              <line x1="8" y1="12" x2="16" y2="12" />
-            </svg>
+            <PlusCircle size={17} strokeWidth={1.85} />
             <span>Submit a Request</span>
           </SidebarItem>
 
@@ -201,12 +205,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               setMobileMenuOpen(false);
             }}
           >
-            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
+            <Users size={17} strokeWidth={1.85} />
             <span>Service Providers</span>
           </SidebarItem>
 
@@ -217,10 +216,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               setMobileMenuOpen(false);
             }}
           >
-            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
+            <Bell size={17} strokeWidth={1.85} />
             <span>Notifications</span>
             {unreadCount > 0 && (
               <span className="nav-badge">{unreadCount}</span>
@@ -234,31 +230,28 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               setMobileMenuOpen(false);
             }}
           >
-            <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
+            <SettingsIcon size={17} strokeWidth={1.85} />
             <span>Settings</span>
           </SidebarItem>
-        </div>
+        </nav>
 
         <div className="sidebar-footer">
           <div className="user-profile-badge">
-            <Avatar initials={initials} src={user?.avatarUrl} size={36} />
+            <Avatar initials={initials} src={user?.avatarUrl} size={34} />
             <div className="user-profile-info">
-              <div className="user-name">{user?.name || 'Loading user...'}</div>
-              <div className="user-role-tag">Service Requester</div>
+              <div className="user-name">{user?.name || 'Loading...'}</div>
+              <div className="user-role-tag">Member</div>
             </div>
           </div>
           <button className="user-signout-btn" type="button" onClick={handleLogout}>
-            Sign out
+            <LogOut size={15} strokeWidth={1.85} />
+            <span>Sign out</span>
           </button>
         </div>
       </aside>
 
       {/* Main Container */}
       <div className="app-main">
-        {/* Sticky Header */}
         <header className="app-header">
           <div className="header-title-wrap">
             <button
@@ -266,13 +259,12 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
             >
-              ☰
+              <Menu size={18} strokeWidth={2} />
             </button>
             <h2 className="header-title">{getPageTitle()}</h2>
           </div>
 
           <div className="header-actions">
-            {/* Notification Bell */}
             <div ref={notifContainerRef} style={{ position: 'relative' }}>
               <button
                 className="notification-btn"
@@ -280,10 +272,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                 aria-label="View notifications"
                 aria-expanded={notifDropdownOpen}
               >
-                <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
+                <Bell size={18} strokeWidth={1.85} />
                 {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
               </button>
 
@@ -293,15 +282,9 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                     <span>Notifications</span>
                     {unreadCount > 0 && (
                       <button
+                        type="button"
+                        className="notif-mark-read-btn"
                         onClick={handleMarkAllRead}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--teal)',
-                          fontSize: '12px',
-                          cursor: 'pointer',
-                          fontWeight: 600,
-                        }}
                       >
                         Mark all read
                       </button>
@@ -309,8 +292,8 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                   </h4>
 
                   {notifications.length === 0 ? (
-                    <p style={{ fontSize: '13px', color: 'var(--ink-soft)', margin: '16px 0', textAlign: 'center' }}>
-                      No notifications yet.
+                    <p style={{ fontSize: '13px', color: 'var(--ink-soft)', margin: '18px 0', textAlign: 'center' }}>
+                      You are all caught up.
                     </p>
                   ) : (
                     <>
@@ -356,36 +339,36 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                                   style={{
                                     display: 'inline-block',
                                     fontSize: '10px',
-                                    fontWeight: 700,
+                                    fontWeight: 600,
                                     textTransform: 'uppercase',
-                                    letterSpacing: '0.05em',
-                                    padding: '2px 8px',
-                                    borderRadius: '999px',
+                                    letterSpacing: '0.04em',
+                                    padding: '2px 7px',
+                                    borderRadius: '4px',
                                     marginBottom: '4px',
-                                    background: n.type === 'START_OTP_REQUESTED' ? '#E6F4EF' : '#FEF3C7',
-                                    color: n.type === 'START_OTP_REQUESTED' ? '#0A413D' : '#92400E',
+                                    background: n.type === 'START_OTP_REQUESTED' ? 'var(--sage)' : 'var(--terracotta-soft)',
+                                    color: n.type === 'START_OTP_REQUESTED' ? 'var(--forest)' : '#8E501E',
                                   }}
                                 >
-                                  {n.type === 'START_OTP_REQUESTED' ? 'Work Start Verification' : 'Work Completion Verification'}
+                                  {n.type === 'START_OTP_REQUESTED' ? 'Work Start Code' : 'Completion Code'}
                                 </span>
                               )}
-                              <div style={{ fontWeight: n.isRead ? 400 : 600 }}>{n.message}</div>
+                              <div style={{ fontWeight: n.isRead ? 400 : 600, lineHeight: 1.4 }}>{n.message}</div>
                               {n.otpCode && (
                                 <div
                                   style={{
                                     marginTop: '6px',
-                                    padding: '6px 10px',
-                                    borderRadius: '8px',
-                                    background: '#ECFDF5',
-                                    border: '1px solid #A7F3D0',
+                                    padding: '5px 10px',
+                                    borderRadius: '6px',
+                                    background: 'var(--sage)',
+                                    border: '1px solid rgba(18, 63, 58, 0.2)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '8px',
                                     fontFamily: 'IBM Plex Mono, monospace',
                                   }}
                                 >
-                                  <span style={{ fontSize: '11px', color: '#065F46', fontWeight: 600 }}>OTP:</span>
-                                  <strong style={{ fontSize: '16px', letterSpacing: '3px', color: '#064E3B' }}>{n.otpCode}</strong>
+                                  <span style={{ fontSize: '11px', color: 'var(--forest)', fontWeight: 600 }}>OTP:</span>
+                                  <strong style={{ fontSize: '15px', letterSpacing: '3px', color: 'var(--forest-deep)' }}>{n.otpCode}</strong>
                                 </div>
                               )}
                               {!n.otpCode && n.otpExpiredOrUsed && (
@@ -410,7 +393,8 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                             setNotifDropdownOpen(false);
                           }}
                         >
-                          View All Notifications &rarr;
+                          <span>View All Notifications</span>
+                          <ArrowRight size={14} />
                         </button>
                       </div>
                     </>
@@ -419,46 +403,33 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
               )}
             </div>
 
-            {/* Quick Action Button */}
             {currentTab !== 'submit-request' && (
               <Button
-                variant="accent"
+                variant="primary"
                 size="sm"
                 onClick={() => onNavigate('submit-request')}
               >
-                <svg className="icn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
+                <Plus size={15} strokeWidth={2.2} />
                 <span>New Request</span>
               </Button>
             )}
           </div>
         </header>
 
-        {/* Dynamic Page Viewport */}
         <main className="page-viewport">{children}</main>
       </div>
 
-      {/* Floating Action / Confirmation Toast */}
       {toast && (
         <div className="toast-banner">
-          <svg className="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--marigold)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
+          <Check size={16} strokeWidth={2.5} color="var(--terracotta)" />
           <span>{toast}</span>
           <button
+            type="button"
+            className="toast-close-btn"
             onClick={onClearToast}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#B9D4CF',
-              cursor: 'pointer',
-              marginLeft: '8px',
-              fontSize: '16px',
-            }}
+            aria-label="Dismiss notification"
           >
-            ✕
+            <X size={15} />
           </button>
         </div>
       )}

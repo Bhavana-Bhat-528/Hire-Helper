@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
+import {
+  UserCheck,
+  AlertCircle,
+  UploadCloud,
+  CheckCircle2,
+  Trash2,
+} from 'lucide-react';
 import './SubmitRequest.css';
-import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Input from '../components/common/Input/Input.jsx';
 import api from '../utils/api.js';
@@ -58,7 +64,6 @@ export default function SubmitRequest({
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
 
-  // Auto-populate location from profile if not yet set
   useEffect(() => {
     if (user?.location && !formData.location) {
       setFormData((prev) => {
@@ -70,7 +75,6 @@ export default function SubmitRequest({
     }
   }, [user?.location]);
 
-  // Photo upload state
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -133,7 +137,7 @@ export default function SubmitRequest({
     } else {
       const deadlineDate = new Date(formData.deadline);
       if (isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
-        newErrors.deadline = 'Deadline must be in the future (at least 1 hour from now)';
+        newErrors.deadline = 'Deadline must be in the future';
       }
     }
 
@@ -182,11 +186,7 @@ export default function SubmitRequest({
         setFormData((prev) => ({ ...prev, imageUrl: response.imageUrl }));
         setUploadProvider(response.provider || 'cloudinary');
         if (showToast) {
-          showToast(
-            response.provider === 'cloudinary'
-              ? 'Task photo successfully uploaded to Cloudinary!'
-              : 'Task photo attached successfully!'
-          );
+          showToast('Task photo attached successfully!');
         }
       }
     } catch (err) {
@@ -259,7 +259,7 @@ export default function SubmitRequest({
         showToast(
           targetProvider
             ? `Request sent successfully to ${targetProvider.name}!`
-            : 'Service request posted successfully! You can now ask providers to help.'
+            : 'Service request posted successfully!'
         );
         if (onClearPreselection) onClearPreselection();
         onNavigate('my-requests');
@@ -276,32 +276,33 @@ export default function SubmitRequest({
 
   return (
     <div className="submit-request-container">
-      <Card className="submit-form-card">
-        <div className="form-header-intro">
-          <h2>Create a Service Request</h2>
-          <p>
-            Describe the task or repair you need done. You can post a general request or ask a specific provider to work on it.
-          </p>
-        </div>
+      <div className="submit-header-intro">
+        <h2>Post a Service Request</h2>
+        <p>
+          Share what you need help with so local service providers can review the details and offer assistance.
+        </p>
+      </div>
 
-        {serverError && <div className="submission-error-banner">{serverError}</div>}
+      <div className="submit-form-card">
+        {serverError && (
+          <div className="submission-error-banner">
+            <AlertCircle size={16} />
+            <span>{serverError}</span>
+          </div>
+        )}
 
         {targetProvider && (
           <div className="preselected-provider-banner">
-            <div>
-              <strong>Target Provider:</strong> Sending request directly to {targetProvider.name} (Waiting for provider response)
+            <div className="preselected-provider-left">
+              <UserCheck size={16} />
+              <span>
+                <strong>Direct Request:</strong> Sending directly to {targetProvider.name}
+              </span>
             </div>
             <button
               type="button"
+              className="preselected-clear-btn"
               onClick={() => setTargetProvider(null)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--coral)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px',
-              }}
             >
               Post as open request instead
             </button>
@@ -309,94 +310,110 @@ export default function SubmitRequest({
         )}
 
         <form onSubmit={handleSubmit} noValidate>
-          {/* Title */}
-          <Input
-            label="Task or Service Title *"
-            type="text"
-            placeholder="e.g. Fix leaking under-sink drain pipe"
-            value={formData.title}
-            onChange={(e) => handleChange('title', e.target.value)}
-            error={errors.title}
-            helperText="Maximum 120 characters"
-            maxLength={120}
-            required
-          />
+          {/* Section 1: Task Details */}
+          <div className="form-section-block">
+            <div>
+              <h3 className="form-section-title">1. What do you need help with?</h3>
+              <p className="form-section-subtitle">
+                A clear title and description help the right specialist respond faster.
+              </p>
+            </div>
 
-          <div className="form-grid-two">
-            {/* Category Dropdown */}
             <Input
-              as="select"
-              label="Service Category *"
-              value={formData.category}
-              onChange={(e) => handleChange('category', e.target.value)}
-              error={errors.category}
-              required
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </Input>
-
-            {/* Budget */}
-            <Input
-              label="Estimated Budget (₹ INR) *"
-              type="number"
-              min="0"
-              step="50"
-              placeholder="e.g. 1500"
-              value={formData.budget}
-              onChange={(e) => handleChange('budget', e.target.value)}
-              error={errors.budget}
-              helperText="Estimated price in Indian Rupees (₹) for work and materials"
-              required
-            />
-          </div>
-
-          {/* Description */}
-          <Input
-            as="textarea"
-            rows={5}
-            label="Detailed Description of Work *"
-            placeholder="Provide context on the problem, dimensions, materials needed, access requirements, or any specific instructions..."
-            value={formData.description}
-            onChange={(e) => handleChange('description', e.target.value)}
-            error={errors.description}
-            required
-          />
-
-          <div className="form-grid-two">
-            {/* Preferred Date & Time */}
-            <Input
-              label="Preferred Completion Deadline *"
-              type="datetime-local"
-              min={minDateTime}
-              value={formData.deadline}
-              onChange={(e) => handleChange('deadline', e.target.value)}
-              error={errors.deadline}
-              helperText="Must be set in the future"
-              required
-            />
-
-            {/* Location */}
-            <Input
-              label="Service Location or Neighborhood *"
+              label="Task or Service Title *"
               type="text"
-              placeholder="e.g. Downtown, 4th Ave Apt 5B"
-              value={formData.location}
-              onChange={(e) => handleChange('location', e.target.value)}
-              error={errors.location}
+              placeholder="e.g. Fix leaking under-sink drain pipe"
+              value={formData.title}
+              onChange={(e) => handleChange('title', e.target.value)}
+              error={errors.title}
+              helperText="Maximum 120 characters"
+              maxLength={120}
               required
-              helperText="Providers use this to check service area (prefilled from profile if available)"
+            />
+
+            <div className="form-grid-two">
+              <Input
+                as="select"
+                label="Service Category *"
+                value={formData.category}
+                onChange={(e) => handleChange('category', e.target.value)}
+                error={errors.category}
+                required
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </Input>
+
+              <Input
+                label="Estimated Budget (₹ INR) *"
+                type="number"
+                min="0"
+                step="50"
+                placeholder="e.g. 1500"
+                value={formData.budget}
+                onChange={(e) => handleChange('budget', e.target.value)}
+                error={errors.budget}
+                helperText="Expected budget in Indian Rupees"
+                required
+              />
+            </div>
+
+            <Input
+              as="textarea"
+              rows={4}
+              label="Detailed Description *"
+              placeholder="Describe the task, access instructions, or any materials needed..."
+              value={formData.description}
+              onChange={(e) => handleChange('description', e.target.value)}
+              error={errors.description}
+              required
             />
           </div>
 
-          {/* Task Photo Upload Section */}
-          <div className="task-photo-upload-section">
-            <div className="photo-section-header">
-              <label className="photo-section-label">Task Photo (Optional)</label>
-              <span className="photo-section-hint">Helps providers assess required tools and give accurate estimates</span>
+          {/* Section 2: Timing & Location */}
+          <div className="form-section-block">
+            <div>
+              <h3 className="form-section-title">2. When and where?</h3>
+              <p className="form-section-subtitle">
+                Let providers know your preferred completion time and neighborhood.
+              </p>
+            </div>
+
+            <div className="form-grid-two">
+              <Input
+                label="Preferred Completion Deadline *"
+                type="datetime-local"
+                min={minDateTime}
+                value={formData.deadline}
+                onChange={(e) => handleChange('deadline', e.target.value)}
+                error={errors.deadline}
+                helperText="Must be set in the future"
+                required
+              />
+
+              <Input
+                label="Service Location or Neighborhood *"
+                type="text"
+                placeholder="e.g. Indiranagar, 12th Main"
+                value={formData.location}
+                onChange={(e) => handleChange('location', e.target.value)}
+                error={errors.location}
+                helperText="Used by providers to check service area"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Section 3: Photo Upload */}
+          <div className="form-section-block">
+            <div>
+              <h3 className="form-section-title">3. Add a photo (optional)</h3>
+              <p className="form-section-subtitle">
+                A quick photo helps providers bring the right tools and give accurate estimates.
+              </p>
             </div>
 
             {imageUploadError && (
@@ -422,22 +439,23 @@ export default function SubmitRequest({
                   {uploadingImage && (
                     <div className="photo-uploading-overlay">
                       <div className="upload-spinner" />
-                      <span>Uploading photo...</span>
+                      <span>Uploading...</span>
                     </div>
                   )}
                 </div>
 
                 <div className="photo-preview-details">
-                  <div className="photo-status-badge">
+                  <div>
                     {uploadingImage ? (
-                      <span className="badge-loading">Uploading...</span>
+                      <span className="badge-loading">Uploading photo...</span>
                     ) : (
                       <span className="badge-ready">
-                        ✓ Photo attached {uploadProvider === 'cloudinary' ? '(Cloudinary CDN)' : ''}
+                        <CheckCircle2 size={14} />
+                        <span>Photo attached {uploadProvider === 'cloudinary' ? '(Cloudinary)' : ''}</span>
                       </span>
                     )}
                   </div>
-                  <p className="photo-preview-hint">This photo will be displayed to providers viewing your request.</p>
+                  <p className="photo-preview-hint">This photo will be visible to providers reviewing your request.</p>
 
                   <div className="photo-preview-actions">
                     <Button
@@ -456,7 +474,8 @@ export default function SubmitRequest({
                       disabled={uploadingImage}
                       onClick={handleRemovePhoto}
                     >
-                      Remove
+                      <Trash2 size={13} />
+                      <span>Remove</span>
                     </Button>
                   </div>
                 </div>
@@ -464,40 +483,21 @@ export default function SubmitRequest({
             ) : (
               <div>
                 <div
-                  className={`photo-dropzone ${isDragOver ? 'drag-active' : ''} ${uploadingImage ? 'uploading' : ''}`}
+                  className={`photo-dropzone ${isDragOver ? 'drag-active' : ''}`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   onClick={() => !uploadingImage && fileInputRef.current?.click()}
                 >
-                  {uploadingImage ? (
-                    <div className="dropzone-content">
-                      <div className="upload-spinner" />
-                      <div className="dropzone-primary-text">Uploading photo to Cloudinary...</div>
+                  <div className="dropzone-content">
+                    <UploadCloud size={28} strokeWidth={1.6} className="dropzone-icon" />
+                    <div className="dropzone-primary-text">
+                      <span>Click to upload</span> or drag and drop a photo
                     </div>
-                  ) : (
-                    <div className="dropzone-content">
-                      <div className="dropzone-icon">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                          <rect x="3" y="3" width="18" height="18" rx="3" ry="3" />
-                          <circle cx="8.5" cy="8.5" r="1.5" />
-                          <polyline points="21 15 16 10 5 21" />
-                        </svg>
-                      </div>
-                      <div className="dropzone-primary-text">
-                        <span>Click to upload</span> or drag and drop a photo
-                      </div>
-                      <div className="dropzone-secondary-text">
-                        PNG, JPG, WEBP or GIF up to 10MB
-                      </div>
-                      <div className="cloudinary-pill">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" />
-                        </svg>
-                        Cloudinary Storage Enabled
-                      </div>
+                    <div className="dropzone-secondary-text">
+                      PNG, JPG, WEBP or GIF up to 10MB
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 <div className="url-toggle-wrap">
@@ -506,12 +506,12 @@ export default function SubmitRequest({
                     className="url-toggle-btn"
                     onClick={() => setShowUrlInput(!showUrlInput)}
                   >
-                    {showUrlInput ? 'Hide image URL input' : 'Or paste a direct image URL instead'}
+                    {showUrlInput ? 'Hide image URL input' : 'Or paste a direct image URL'}
                   </button>
                 </div>
 
                 {showUrlInput && (
-                  <div style={{ marginTop: '12px' }}>
+                  <div style={{ marginTop: '10px' }}>
                     <Input
                       label="Image Web URL"
                       type="url"
@@ -544,11 +544,11 @@ export default function SubmitRequest({
               variant="primary"
               disabled={submitting}
             >
-              {submitting ? 'Submitting Request...' : 'Submit Request'}
+              {submitting ? 'Submitting...' : 'Submit Request'}
             </Button>
           </div>
         </form>
-      </Card>
+      </div>
     </div>
   );
 }

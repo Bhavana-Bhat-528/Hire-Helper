@@ -1,4 +1,23 @@
 import { useState, useEffect, useCallback } from 'react';
+import {
+  ArrowLeft,
+  Calendar,
+  MapPin,
+  Pencil,
+  Lock,
+  Info,
+  ZoomIn,
+  CheckCircle2,
+  Phone,
+  Mail,
+  ArrowDownLeft,
+  ArrowUpRight,
+  RotateCcw,
+  AlertTriangle,
+  Handshake,
+  X,
+  Check,
+} from 'lucide-react';
 import './TaskDetails.css';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
@@ -8,6 +27,7 @@ import Input from '../components/common/Input/Input.jsx';
 import TaskReviewCard from '../components/tasks/TaskReviewCard.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
+import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
 export default function TaskDetails({ taskId, showToast, onNavigate, onViewProviderProfile }) {
   const [task, setTask] = useState(null);
@@ -253,7 +273,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
       {/* Top Navigation */}
       <div className="task-details-top-nav">
         <button className="back-nav-btn" onClick={() => onNavigate('my-requests')}>
-          &larr; Back to My Requests
+          <ArrowLeft size={15} />
+          <span>Back to My Requests</span>
         </button>
       </div>
 
@@ -263,15 +284,22 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
           <div className="task-hero-title-area">
             <div className="task-title-row">
               <h2>{task.title}</h2>
-              <span className="task-category-pill">🏷️ {task.category}</span>
+              <span className="task-category-pill">
+                <CategoryIcon category={task.category} size={13} />
+                <span>{task.category}</span>
+              </span>
             </div>
             <div className="task-hero-meta">
               <span className="task-meta-item">
-                📅 Posted {new Date(task.createdAt).toLocaleDateString()} at{' '}
-                {new Date(task.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                <Calendar size={14} />
+                <span>
+                  Posted {new Date(task.createdAt).toLocaleDateString()} at{' '}
+                  {new Date(task.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
               </span>
               <span className="task-meta-item">
-                📍 <strong>{task.location || 'Local / On site'}</strong>
+                <MapPin size={14} />
+                <strong>{task.location || 'Local / On site'}</strong>
               </span>
             </div>
           </div>
@@ -288,7 +316,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                     onClick={handleOpenEditModal}
                     disabled={Boolean(actionInProgress)}
                   >
-                    ✏️ Edit Task
+                    <Pencil size={14} />
+                    <span>Edit Task</span>
                   </Button>
                 ) : (
                   <Button
@@ -296,9 +325,9 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                     size="sm"
                     disabled
                     title={task.editRestrictionReason || 'Editing is restricted'}
-                    style={{ opacity: 0.65, cursor: 'not-allowed' }}
                   >
-                    🔒 Edit Locked
+                    <Lock size={14} />
+                    <span>Edit Locked</span>
                   </Button>
                 )}
 
@@ -320,7 +349,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 disabled={Boolean(actionInProgress)}
                 onClick={() => setConfirmModal({ type: 'reopen' })}
               >
-                {actionInProgress === 'reopen' ? 'Reopening...' : '🔄 Reopen Task'}
+                <RotateCcw size={14} />
+                <span>{actionInProgress === 'reopen' ? 'Reopening...' : 'Reopen Task'}</span>
               </Button>
             )}
           </div>
@@ -329,7 +359,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         {/* Edit Restriction Explanation Banner */}
         {!task.isEditable && task.editRestrictionReason && task.status === 'Open' && (
           <div className="task-restriction-banner">
-            <span className="restriction-banner-icon">ℹ️</span>
+            <Info size={16} className="restriction-banner-icon" />
             <div className="restriction-banner-text">
               <strong>Task Editing Unavailable:</strong> {task.editRestrictionReason}
             </div>
@@ -384,7 +414,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             >
               <img src={task.imageUrl} alt={task.title} className="task-details-photo-img" />
               <div className="task-details-photo-overlay">
-                <span>🔍 Click to expand photo</span>
+                <ZoomIn size={15} />
+                <span>Click to expand photo</span>
               </div>
             </div>
           </div>
@@ -414,11 +445,12 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   Assigned Provider: {task.assignedTo.name}
                 </div>
                 <div className="assigned-provider-sub">
-                  ✓ Confirmed and assigned to perform this work.
+                  <CheckCircle2 size={14} />
+                  <span>Confirmed and assigned to perform this work.</span>
                 </div>
                 <div className="assigned-provider-contacts">
-                  <span>📞 {task.assignedTo.phone || 'Phone verified'}</span>
-                  <span>✉️ {task.assignedTo.email}</span>
+                  <span><Phone size={13} /> {task.assignedTo.phone || 'Phone verified'}</span>
+                  <span><Mail size={13} /> {task.assignedTo.email}</span>
                 </div>
               </div>
             </div>
@@ -442,7 +474,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         {task.assignedTo && (
           <div className="agreed-terms-spotlight">
             <div className="agreed-terms-header">
-              <span className="terms-lock-icon">🔒</span>
+              <Lock size={18} className="terms-lock-icon" />
               <div>
                 <strong className="terms-heading">Agreed Contract Terms</strong>
                 <span className="terms-subheading">
@@ -498,7 +530,17 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 >
                   <div className="interaction-card-header">
                     <span className={`interaction-direction-pill ${isIncoming ? 'incoming' : 'outgoing'}`}>
-                      {isIncoming ? '📥 Incoming Application from Provider' : '📤 Outgoing Request to Provider'}
+                      {isIncoming ? (
+                        <>
+                          <ArrowDownLeft size={13} />
+                          <span>Incoming Application from Provider</span>
+                        </>
+                      ) : (
+                        <>
+                          <ArrowUpRight size={13} />
+                          <span>Outgoing Request to Provider</span>
+                        </>
+                      )}
                     </span>
                     <Badge status={app.status} />
                   </div>
@@ -666,7 +708,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   onClick={handleOpenEditModal}
                   disabled={Boolean(actionInProgress)}
                 >
-                  ✏️ Edit Task Details
+                  <Pencil size={14} />
+                  <span>Edit Task Details</span>
                 </Button>
               )}
               <Button
@@ -738,7 +781,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
           <div className="edit-task-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="edit-task-modal-header">
               <div>
-                <h3>✏️ Edit Task Details</h3>
+                <h3>Edit Task Details</h3>
                 <p className="edit-modal-sub">
                   Update deadline, location, time, or expected cost for this service request.
                 </p>
@@ -748,8 +791,9 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 className="edit-modal-close"
                 disabled={savingEdit}
                 onClick={() => setIsEditModalOpen(false)}
+                aria-label="Close modal"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
