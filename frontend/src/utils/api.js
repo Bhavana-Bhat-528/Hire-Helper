@@ -153,6 +153,7 @@ async function request(endpoint, options = {}) {
 export const api = {
   get: (endpoint) => request(endpoint, { method: 'GET' }),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body: optionsBody(body) }),
+  put: (endpoint, body) => request(endpoint, { method: 'PUT', body: optionsBody(body) }),
   patch: (endpoint, body) => request(endpoint, { method: 'PATCH', body: optionsBody(body) }),
   delete: (endpoint, body) =>
     request(endpoint, {

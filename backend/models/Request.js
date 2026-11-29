@@ -7,6 +7,20 @@ const transform = (doc, ret) => {
   return ret;
 };
 
+const agreedTermsSchema = new mongoose.Schema(
+  {
+    title: { type: String, trim: true },
+    description: { type: String, trim: true },
+    category: { type: String, trim: true },
+    agreedCost: { type: Number },
+    location: { type: String, trim: true },
+    serviceDate: { type: Date },
+    serviceTime: { type: String, trim: true },
+    snapshotAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const requestSchema = new mongoose.Schema(
   {
     task: {
@@ -55,6 +69,10 @@ const requestSchema = new mongoose.Schema(
       type: String,
       enum: ['direct_invitation', 'worker_application'],
       default: 'worker_application',
+    },
+    agreedTerms: {
+      type: agreedTermsSchema,
+      default: null,
     },
   },
   {

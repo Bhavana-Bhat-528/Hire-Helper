@@ -4,6 +4,7 @@ import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
+import Input from '../components/common/Input/Input.jsx';
 import TaskReviewCard from '../components/tasks/TaskReviewCard.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
@@ -15,6 +16,108 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
   const [actionInProgress, setActionInProgress] = useState(null);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null); // { type: 'accept'|'reject'|'cancel'|'reopen', application }
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    title: '',
+    description: '',
+    category: 'Cleaning',
+    budget: '',
+    deadline: '',
+    location: '',
+    serviceTime: '',
+  });
+  const [editErrors, setEditErrors] = useState({});
+  const [editServerError, setEditServerError] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const handleOpenEditModal = () => {
+    if (!task) return;
+    let deadlineStr = '';
+    if (task.deadline) {
+      try {
+        const d = new Date(task.deadline);
+        const pad = (n) => String(n).padStart(2, '0');
+        deadlineStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      } catch (e) {
+        deadlineStr = '';
+      }
+    }
+    setEditFormData({
+      title: task.title || '',
+      description: task.description || '',
+      category: task.category || 'Other',
+      budget: task.budget !== undefined ? task.budget : '',
+      deadline: deadlineStr,
+      location: task.location || '',
+      serviceTime: task.serviceTime || '',
+    });
+    setEditErrors({});
+    setEditServerError(null);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    setEditServerError(null);
+
+    const errors = {};
+    if (!editFormData.title?.trim()) {
+      errors.title = 'Title cannot be empty';
+    }
+    if (!editFormData.description?.trim()) {
+      errors.description = 'Description cannot be empty';
+    }
+    if (
+      editFormData.budget === '' ||
+      editFormData.budget === null ||
+      isNaN(Number(editFormData.budget)) ||
+      Number(editFormData.budget) < 0
+    ) {
+      errors.budget = 'Please enter a valid budget in ₹ INR (non-negative)';
+    }
+    if (!editFormData.deadline) {
+      errors.deadline = 'Preferred completion deadline is required';
+    } else {
+      const d = new Date(editFormData.deadline);
+      if (isNaN(d.getTime()) || d.getTime() <= Date.now()) {
+        errors.deadline = 'Deadline must be a future date and time';
+      }
+    }
+    if (!editFormData.location?.trim()) {
+      errors.location = 'Service location is required';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setEditErrors(errors);
+      return;
+    }
+
+    try {
+      setSavingEdit(true);
+      const payload = {
+        title: editFormData.title.trim(),
+        description: editFormData.description.trim(),
+        category: editFormData.category,
+        budget: Number(editFormData.budget),
+        deadline: new Date(editFormData.deadline).toISOString(),
+        location: editFormData.location.trim(),
+        serviceTime: (editFormData.serviceTime || '').trim(),
+      };
+
+      const updateMethod = api.put ? api.put : api.patch;
+      const res = await updateMethod(`/tasks/${taskId}`, payload);
+      if (res && res.task) {
+        if (showToast) showToast('Task updated successfully!');
+        setTask(res.task);
+        setIsEditModalOpen(false);
+      }
+    } catch (err) {
+      console.error('Task update error:', err);
+      setEditServerError(err.message || 'Failed to update task.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const loadTask = useCallback(async ({ silent = false } = {}) => {
     if (!taskId) return;
@@ -177,14 +280,37 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             <Badge status={task.status} />
 
             {task.status === 'Open' && (
-              <Button
-                variant="danger-outline"
-                size="sm"
-                disabled={Boolean(actionInProgress)}
-                onClick={() => setConfirmModal({ type: 'cancel' })}
-              >
-                Cancel Request
-              </Button>
+              <>
+                {task.isEditable ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenEditModal}
+                    disabled={Boolean(actionInProgress)}
+                  >
+                    ✏️ Edit Task
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    title={task.editRestrictionReason || 'Editing is restricted'}
+                    style={{ opacity: 0.65, cursor: 'not-allowed' }}
+                  >
+                    🔒 Edit Locked
+                  </Button>
+                )}
+
+                <Button
+                  variant="danger-outline"
+                  size="sm"
+                  disabled={Boolean(actionInProgress)}
+                  onClick={() => setConfirmModal({ type: 'cancel' })}
+                >
+                  Cancel Request
+                </Button>
+              </>
             )}
 
             {task.status === 'Closed' && (
@@ -199,6 +325,16 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             )}
           </div>
         </div>
+
+        {/* Edit Restriction Explanation Banner */}
+        {!task.isEditable && task.editRestrictionReason && task.status === 'Open' && (
+          <div className="task-restriction-banner">
+            <span className="restriction-banner-icon">ℹ️</span>
+            <div className="restriction-banner-text">
+              <strong>Task Editing Unavailable:</strong> {task.editRestrictionReason}
+            </div>
+          </div>
+        )}
 
         {/* Key Metrics Grid */}
         <div className="task-key-details-grid">
@@ -298,6 +434,46 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 </Button>
               )}
               <Badge status="accepted" />
+            </div>
+          </div>
+        )}
+
+        {/* Agreed Contract Terms Spotlight */}
+        {task.assignedTo && (
+          <div className="agreed-terms-spotlight">
+            <div className="agreed-terms-header">
+              <span className="terms-lock-icon">🔒</span>
+              <div>
+                <strong className="terms-heading">Agreed Contract Terms</strong>
+                <span className="terms-subheading">
+                  Binding agreement established upon provider assignment. Details cannot be modified.
+                </span>
+              </div>
+            </div>
+            <div className="agreed-terms-grid">
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Agreed Cost</span>
+                <span className="agreed-term-value highlight">{formatINR(task.agreedTerms?.agreedCost ?? task.budget)}</span>
+              </div>
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Service Location</span>
+                <span className="agreed-term-value">{task.agreedTerms?.location || task.location || 'Local / On site'}</span>
+              </div>
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Service Date</span>
+                <span className="agreed-term-value">
+                  {new Date(task.agreedTerms?.serviceDate || task.deadline).toLocaleDateString()}
+                </span>
+              </div>
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Service Time</span>
+                <span className="agreed-term-value">
+                  {task.agreedTerms?.serviceTime ||
+                    (task.deadline
+                      ? new Date(task.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      : 'Agreed time')}
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -483,6 +659,16 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         <div className="task-bottom-actions-group">
           {task.status === 'Open' && (
             <>
+              {task.isEditable && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleOpenEditModal}
+                  disabled={Boolean(actionInProgress)}
+                >
+                  ✏️ Edit Task Details
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -537,6 +723,138 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               ✕
             </button>
             <img src={selectedPhoto} alt="Task View" className="lightbox-full-img" />
+          </div>
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {isEditModalOpen && (
+        <div
+          className="photo-lightbox-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingEdit) setIsEditModalOpen(false);
+          }}
+        >
+          <div className="edit-task-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="edit-task-modal-header">
+              <div>
+                <h3>✏️ Edit Task Details</h3>
+                <p className="edit-modal-sub">
+                  Update deadline, location, time, or expected cost for this service request.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="edit-modal-close"
+                disabled={savingEdit}
+                onClick={() => setIsEditModalOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            {editServerError && (
+              <div className="edit-task-error-alert">
+                <span>⚠️</span>
+                <span>{editServerError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEdit} className="edit-task-form">
+              <Input
+                label="Task Title *"
+                type="text"
+                value={editFormData.title}
+                onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })}
+                error={editErrors.title}
+                required
+              />
+
+              <div className="edit-form-row">
+                <Input
+                  as="select"
+                  label="Service Category *"
+                  value={editFormData.category}
+                  onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
+                >
+                  {['Plumbing', 'Electrical', 'Cleaning', 'Tutoring', 'Delivery', 'Design', 'Other'].map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </Input>
+
+                <Input
+                  label="Expected Budget (₹ INR) *"
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={editFormData.budget}
+                  onChange={(e) => setEditFormData({ ...editFormData, budget: e.target.value })}
+                  error={editErrors.budget}
+                  required
+                />
+              </div>
+
+              <div className="edit-form-row">
+                <Input
+                  label="Preferred Deadline / Date & Time *"
+                  type="datetime-local"
+                  value={editFormData.deadline}
+                  onChange={(e) => setEditFormData({ ...editFormData, deadline: e.target.value })}
+                  error={editErrors.deadline}
+                  helperText="Must be set in the future"
+                  required
+                />
+
+                <Input
+                  label="Service Location *"
+                  type="text"
+                  placeholder="e.g. 124 Park Ave, Apt 4B"
+                  value={editFormData.location}
+                  onChange={(e) => setEditFormData({ ...editFormData, location: e.target.value })}
+                  error={editErrors.location}
+                  required
+                />
+              </div>
+
+              <Input
+                label="Service Time / Appointment Window (Optional)"
+                type="text"
+                placeholder="e.g. 10:00 AM - 12:00 PM or Morning"
+                value={editFormData.serviceTime}
+                onChange={(e) => setEditFormData({ ...editFormData, serviceTime: e.target.value })}
+                helperText="Optional specific time window preference (defaults to deadline time)"
+              />
+
+              <Input
+                as="textarea"
+                rows={4}
+                label="Work Description *"
+                value={editFormData.description}
+                onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+                error={editErrors.description}
+                required
+              />
+
+              <div className="edit-modal-actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={savingEdit}
+                  onClick={() => setIsEditModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="accent"
+                  size="sm"
+                  disabled={savingEdit}
+                >
+                  {savingEdit ? 'Saving Changes...' : 'Save Changes'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

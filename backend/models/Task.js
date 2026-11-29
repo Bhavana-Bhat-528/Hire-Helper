@@ -7,6 +7,20 @@ const transform = (doc, ret) => {
   return ret;
 };
 
+const agreedTermsSchema = new mongoose.Schema(
+  {
+    title: { type: String, trim: true },
+    description: { type: String, trim: true },
+    category: { type: String, trim: true },
+    agreedCost: { type: Number },
+    location: { type: String, trim: true },
+    serviceDate: { type: Date },
+    serviceTime: { type: String, trim: true },
+    snapshotAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const taskSchema = new mongoose.Schema(
   {
     title: {
@@ -50,6 +64,15 @@ const taskSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    serviceTime: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    agreedTerms: {
+      type: agreedTermsSchema,
+      default: null,
     },
     imageUrl: {
       type: String,

@@ -143,7 +143,23 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                     <h3 className="compact-task-title">{task.title}</h3>
                     <span className="compact-category-tag">🏷️ {task.category}</span>
                   </div>
-                  <Badge status={task.status} />
+                  <div className="compact-header-badges">
+                    {task.status === 'Open' && (
+                      task.isEditable ? (
+                        <span className="editability-badge editable" title="Task details can be edited">
+                          ✏️ Editable
+                        </span>
+                      ) : (
+                        <span
+                          className="editability-badge locked"
+                          title={task.editRestrictionReason || 'Editing locked'}
+                        >
+                          🔒 Locked
+                        </span>
+                      )
+                    )}
+                    <Badge status={task.status} />
+                  </div>
                 </div>
 
                 <p className="compact-task-desc">
