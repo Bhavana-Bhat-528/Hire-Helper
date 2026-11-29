@@ -50,6 +50,14 @@ function formatDay(date, options = { day: "numeric" }) {
 function localDateTime(date, time) {
   return `${dateKey(date)}T${time}`;
 }
+function dateTimeField(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
 function initialTime() {
   const next = new Date();
   next.setMinutes(0, 0, 0);
@@ -169,6 +177,10 @@ export default function WorkerSchedule() {
       const end = new Date(
         localDateTime(dateFromKey(appointmentDate), appointmentEnd),
       );
+      if (end > new Date(modal.job.deadline)) {
+        setModalError("Appointment must end on or before the task deadline.");
+        return;
+      }
       await api.patch(`/worker/schedule/jobs/${modal.job._id}`, {
         start: start.toISOString(),
         end: end.toISOString(),
@@ -473,6 +485,7 @@ export default function WorkerSchedule() {
                 type="date"
                 value={appointmentDate}
                 min={dateKey(new Date())}
+                max={dateTimeField(modal.job.deadline).slice(0, 10)}
                 onChange={(event) => setAppointmentDate(event.target.value)}
                 required
               />

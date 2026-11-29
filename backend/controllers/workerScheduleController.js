@@ -1,14 +1,11 @@
 import crypto from "crypto";
 import Task from "../models/Task.js";
 import User from "../models/User.js";
+import {
+  calculateFreeSlots,
+  DEFAULT_WORKER_AVAILABILITY,
+} from "../utils/workerSchedule.js";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const DEFAULT_AVAILABILITY = WEEKDAYS.map((_, day) => ({
-  day,
-  enabled: day >= 1 && day <= 6,
-  start: day === 6 ? "10:00" : "09:00",
-  end: day === 6 ? "14:00" : "18:00",
-}));
 const ACTIVE_STATUSES = ["Assigned", "In Progress", "Awaiting Review"];
 const validTime = (value) =>
   typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -126,34 +123,14 @@ export const getWorkerSchedule = async (req, res) => {
     ]);
     const availability = worker.workerProfile?.availability?.length
       ? worker.workerProfile.availability
-      : DEFAULT_AVAILABILITY;
-    const freeSlots = [];
-    for (let offset = 0; offset < 7; offset += 1) {
-      const dateKey = shiftDateKey(startKey, offset);
-      const day = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
-      const hours = availability.find((item) => item.day === day);
-      if (!hours?.enabled) continue;
-      const [startHour] = hours.start.split(":").map(Number);
-      const [endHour] = hours.end.split(":").map(Number);
-      let open = 0;
-      for (let hour = startHour; hour < endHour; hour += 1) {
-        const slotStart = localDateTimeToUtc(
-          dateKey,
-          `${String(hour).padStart(2, "0")}:00`,
-          timeZone,
-        );
-        const slotEnd = new Date(slotStart.getTime() + 60 * 60 * 1000);
-        if (
-          !appointments.some(
-            (job) =>
-              new Date(job.scheduledStart) < slotEnd &&
-              new Date(job.scheduledEnd) > slotStart,
-          )
-        )
-          open += 1;
-      }
-      freeSlots.push({ date: dateKey, count: open });
-    }
+      : DEFAULT_WORKER_AVAILABILITY;
+    const freeSlots = calculateFreeSlots(
+      startKey,
+      7,
+      availability,
+      appointments,
+      timeZone,
+    );
     return res.json({
       start: startKey,
       appointments,
@@ -175,7 +152,7 @@ export const getWorkerAvailability = async (req, res) => {
     return res.json({
       availability: worker.workerProfile?.availability?.length
         ? worker.workerProfile.availability
-        : DEFAULT_AVAILABILITY,
+        : DEFAULT_WORKER_AVAILABILITY,
     });
   } catch (error) {
     return res

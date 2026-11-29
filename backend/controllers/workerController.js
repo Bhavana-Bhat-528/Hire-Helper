@@ -11,6 +11,10 @@ import {
   getActiveDeadlineThreshold,
   isTaskExpired,
 } from '../utils/taskExpiry.js';
+import {
+  calculateFreeSlots,
+  DEFAULT_WORKER_AVAILABILITY,
+} from '../utils/workerSchedule.js';
 
 function dateKeyInTimeZone(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -137,6 +141,7 @@ export const getWorkerDashboard = async (req, res) => {
 
     const unscheduledJobs = await Task.find({
       assignedTo: workerId,
+      deadline: { $gt: now },
       $and: [
         {
           $or: [
@@ -166,8 +171,17 @@ export const getWorkerDashboard = async (req, res) => {
       isOverdue: job.status !== 'Completed' && isTaskExpired(job, now),
     }));
 
-    const availabilityConfigured = false;
-    const freeSlots = null;
+    const availability = worker.workerProfile?.availability?.length
+      ? worker.workerProfile.availability
+      : DEFAULT_WORKER_AVAILABILITY;
+    const availabilityConfigured = availability.length === 7;
+    const freeSlots = calculateFreeSlots(
+      todayKey,
+      7,
+      availability,
+      weeklyTasks,
+      timeZone,
+    ).reduce((total, day) => total + day.count, 0);
 
     return res.json({
       success: true,
