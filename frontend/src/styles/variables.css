@@ -40,6 +40,10 @@
   --coral: #C94A38;
   --coral-soft: #FBE8E5;
 
+  /* Layout Dimensions */
+  --sidebar-width: 240px;
+  --topbar-height: 64px;
+
   /* Elevation & Radii */
   --shadow-xs: 0 1px 2px rgba(18, 63, 58, 0.04);
   --shadow: 0 1px 3px rgba(52, 58, 54, 0.05), 0 4px 12px rgba(52, 58, 54, 0.03);

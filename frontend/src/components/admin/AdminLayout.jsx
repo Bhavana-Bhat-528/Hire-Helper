@@ -7,6 +7,7 @@ import '../common/Input/Input.css';
 import './AdminLayout.css';
 import './admin.css';
 
+import AppShell from '../layout/AppShell.jsx';
 import Avatar from '../common/Avatar/Avatar.jsx';
 import Icon from './AdminIcons.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -45,7 +46,6 @@ export default function AdminLayout() {
   const initials = initialsOf(user?.name || 'Admin');
   const pageTitle = PAGE_TITLES[location.pathname] || 'Admin Portal';
 
-  // Notifications (same endpoint the worker bell uses)
   const loadNotifs = useCallback(async () => {
     try {
       const data = await api.get('/notifications');
@@ -65,8 +65,6 @@ export default function AdminLayout() {
     return () => clearInterval(id);
   }, [user, loadNotifs]);
 
-
-  // Refresh straight away when the socket reports something, or the tab becomes visible again
   useEffect(() => {
     const handleSync = () => loadNotifs();
     const handleVisibility = () => {
@@ -80,7 +78,6 @@ export default function AdminLayout() {
     };
   }, [loadNotifs]);
 
-// Close the bell dropdown when clicking outside
   useEffect(() => {
     function handleOutside(e) {
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
@@ -89,7 +86,6 @@ export default function AdminLayout() {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  // Ctrl+K (or Cmd+K) jumps to the search box
   useEffect(() => {
     function onKey(e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -111,7 +107,6 @@ export default function AdminLayout() {
     }
   };
 
-  // Searches Tasks when you are on the Tasks page, otherwise Users
   const handleSearch = (e) => {
     e.preventDefault();
     const term = query.trim();
@@ -128,131 +123,92 @@ export default function AdminLayout() {
     navigate('/', { replace: true });
   };
 
-  return (
-    <div className="admin-app-container">
-      {mobileOpen && (
-        <div className="admin-sidebar-backdrop" onClick={closeSidebar} aria-hidden="true" />
-      )}
+  const navContent = NAV_ITEMS.map((item) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      className={({ isActive }) => `app-shell-nav-item${isActive ? ' active' : ''}`}
+      onClick={closeSidebar}
+    >
+      <Icon name={item.icon} />
+      <span className="app-shell-nav-label">{item.label}</span>
+    </NavLink>
+  ));
 
-      {/* Sidebar */}
-      <aside className={`admin-sidebar${mobileOpen ? ' open' : ''}`} aria-label="Admin navigation">
-        <div className="admin-brand-section">
-          <div className="admin-brand-logo" aria-hidden="true">H</div>
-          <div className="admin-brand-text">
-            <h1>Hire-Helper</h1>
-            <p>Admin Portal</p>
-          </div>
-        </div>
+  const topbarRight = (
+    <>
+      <form className="admin-search" onSubmit={handleSearch} role="search">
+        <Icon name="search" size={15} />
+        <input
+          ref={searchRef}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search users, tasks"
+          aria-label="Search users or tasks"
+        />
+        <kbd>Ctrl K</kbd>
+      </form>
 
-        <nav className="admin-nav-section" aria-label="Main navigation">
-          <div className="admin-nav-group-title">Manage</div>
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
-              onClick={closeSidebar}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="admin-sidebar-footer">
-          <div className="admin-user-badge">
-            <Avatar initials={initials} src={user?.avatarUrl} size={36} />
-            <div className="admin-user-info">
-                          <div className="admin-user-name">{user?.name || 'Admin'}</div>
-              <div className="admin-user-role">Administrator</div>
-            </div>
-          </div>
-
-          <button className="admin-signout-btn" type="button" onClick={handleLogout}>
-            <Icon name="logout" size={16} />
-            Sign out
-          </button>
-        </div>
-
-      </aside>
-
-      {/* Main */}
-      <div className="admin-main">
-        <header className="admin-header">
-          <div className="admin-header-left">
-            <button
-              className="admin-menu-toggle"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
-            >
-              <Icon name="menu" size={20} />
-            </button>
-            <h2 className="admin-header-title">{pageTitle}</h2>
-          </div>
-
-          <div className="admin-header-right">
-            <form className="admin-search" onSubmit={handleSearch} role="search">
-              <Icon name="search" size={15} />
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search users, tasks"
-                aria-label="Search users or tasks"
-              />
-              <kbd>Ctrl K</kbd>
-            </form>
-
-            <div style={{ position: 'relative' }} ref={notifRef}>
-              <button
-                className="admin-notif-btn"
-                onClick={() => setNotifOpen((o) => !o)}
-                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-                aria-expanded={notifOpen}
-              >
-                <Icon name="bell" />
-                {unreadCount > 0 && (
-                  <span className="admin-notif-badge" aria-hidden="true">{unreadCount}</span>
-                )}
-              </button>
-              {notifOpen && (
-                <div className="admin-notif-dropdown" role="region" aria-label="Notifications">
-                  <h4>
-                    <span>Notifications</span>
-                    {unreadCount > 0 && (
-                      <button className="admin-mark-read-btn" onClick={handleMarkAllRead}>
-                        Mark all read
-                      </button>
-                    )}
-                  </h4>
-
-                  {notifications.length === 0 ? (
-                    <p className="admin-notif-empty">No notifications yet.</p>
-                  ) : (
-                    notifications.slice(0, 10).map((n) => (
-                      <div key={n._id || n.id} className={`admin-notif-item${n.isRead ? ' read' : ''}`}>
-                        <div>{n.message}</div>
-                        <div className="admin-notif-date">
-                          {new Date(n.createdAt).toLocaleDateString()} at{' '}
-                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+      <div style={{ position: 'relative' }} ref={notifRef}>
+        <button
+          className="admin-notif-btn"
+          onClick={() => setNotifOpen((o) => !o)}
+          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+          aria-expanded={notifOpen}
+        >
+          <Icon name="bell" />
+          {unreadCount > 0 && (
+            <span className="admin-notif-badge" aria-hidden="true">{unreadCount}</span>
+          )}
+        </button>
+        {notifOpen && (
+          <div className="admin-notif-dropdown" role="region" aria-label="Notifications">
+            <h4>
+              <span>Notifications</span>
+              {unreadCount > 0 && (
+                <button className="admin-mark-read-btn" onClick={handleMarkAllRead}>
+                  Mark all read
+                </button>
               )}
-            </div>
-            
-            <Avatar initials={initials} src={user?.avatarUrl} size={36} />
+            </h4>
+
+            {notifications.length === 0 ? (
+              <p className="admin-notif-empty">No notifications yet.</p>
+            ) : (
+              notifications.slice(0, 10).map((n) => (
+                <div key={n._id || n.id} className={`admin-notif-item${n.isRead ? ' read' : ''}`}>
+                  <div>{n.message}</div>
+                  <div className="admin-notif-date">
+                    {new Date(n.createdAt).toLocaleDateString()} at{' '}
+                    {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
-        </header>
-        <main className="admin-page-viewport">
-          <Outlet />
-        </main>
+        )}
       </div>
-    </div>
+
+      <Avatar initials={initials} src={user?.avatarUrl} size={34} />
+    </>
+  );
+
+  return (
+    <AppShell
+      portalLabel="Admin Portal"
+      navGroupTitle="Manage"
+      navContent={navContent}
+      user={user}
+      userRoleLabel="Administrator"
+      onLogout={handleLogout}
+      pageTitle={pageTitle}
+      topbarRight={topbarRight}
+      mobileOpen={mobileOpen}
+      onMobileOpenChange={setMobileOpen}
+      sidebarAriaLabel="Admin navigation"
+    >
+      <Outlet />
+    </AppShell>
   );
 }
-
-
