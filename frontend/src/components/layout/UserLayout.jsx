@@ -1,19 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Home,
-  ClipboardList,
-  PlusCircle,
-  Users,
-  Bell,
-  Settings as SettingsIcon,
-  Plus,
-  Check,
-  X,
-  ArrowRight,
-} from 'lucide-react';
 import './UserLayout.css';
 import AppShell from './AppShell.jsx';
+import AppIcon from '../common/AppIcon.jsx';
 import Button from '../common/Button/Button.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -129,37 +118,37 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
   };
 
   const navItems = [
-    { id: 'feed', label: 'Feed', icon: <Home size={17} strokeWidth={1.85} />, active: currentTab === 'feed' },
+    { id: 'feed', label: 'Feed', icon: <AppIcon name="feed" variant="nav" />, active: currentTab === 'feed' },
     {
       id: 'my-requests',
       label: 'My Requests',
-      icon: <ClipboardList size={17} strokeWidth={1.85} />,
+      icon: <AppIcon name="requests" variant="nav" />,
       active: currentTab === 'my-requests' || currentTab === 'task-details',
       badge: stats?.activeRequests > 0 ? stats.activeRequests : null,
     },
     {
       id: 'submit-request',
       label: 'Submit a Request',
-      icon: <PlusCircle size={17} strokeWidth={1.85} />,
+      icon: <AppIcon name="submitRequest" variant="nav" />,
       active: currentTab === 'submit-request',
     },
     {
       id: 'providers',
       label: 'Service Providers',
-      icon: <Users size={17} strokeWidth={1.85} />,
+      icon: <AppIcon name="providers" variant="nav" />,
       active: currentTab === 'providers' || currentTab === 'provider-profile',
     },
     {
       id: 'notifications',
       label: 'Notifications',
-      icon: <Bell size={17} strokeWidth={1.85} />,
+      icon: <AppIcon name="notifications" variant="nav" />,
       active: currentTab === 'notifications',
       badge: unreadCount > 0 ? unreadCount : null,
     },
     {
       id: 'settings',
       label: 'Settings',
-      icon: <SettingsIcon size={17} strokeWidth={1.85} />,
+      icon: <AppIcon name="settings" variant="nav" />,
       active: currentTab === 'settings',
     },
   ];
@@ -191,7 +180,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
           aria-label="View notifications"
           aria-expanded={notifDropdownOpen}
         >
-          <Bell size={18} strokeWidth={1.85} />
+          <AppIcon name="notificationsRegular" size={17} />
           {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
         </button>
 
@@ -314,7 +303,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
                     }}
                   >
                     <span>View All Notifications</span>
-                    <ArrowRight size={14} />
+                    <AppIcon name="arrowRight" size={13} />
                   </button>
                 </div>
               </>
@@ -329,7 +318,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
           size="sm"
           onClick={() => onNavigate('submit-request')}
         >
-          <Plus size={15} strokeWidth={2.2} />
+          <AppIcon name="plus" size={14} />
           <span>New Request</span>
         </Button>
       )}
@@ -338,7 +327,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
 
   const toastBanner = toast ? (
     <div className="toast-banner">
-      <Check size={16} strokeWidth={2.5} color="var(--terracotta)" />
+      <AppIcon name="check" size={15} style={{ color: 'var(--terracotta)' }} />
       <span>{toast}</span>
       <button
         type="button"
@@ -346,7 +335,7 @@ export default function UserLayout({ currentTab, onNavigate, children, toast, on
         onClick={onClearToast}
         aria-label="Dismiss notification"
       >
-        <X size={15} />
+        <AppIcon name="close" size={14} />
       </button>
     </div>
   ) : null;

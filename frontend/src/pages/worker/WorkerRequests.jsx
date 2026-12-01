@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AppIcon from '../../components/common/AppIcon.jsx';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import api from '../../utils/api.js';
 import './WorkerRequests.css';
@@ -192,7 +193,7 @@ function ConfirmResponse({ request, action, message, setMessage, onCancel, onCon
     <div className="wr-overlay wr-confirm-overlay" role="presentation">
       <section className="wr-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="wr-confirm-title">
         <div className={`wr-confirm-icon ${accepting ? 'is-accept' : 'is-decline'}`} aria-hidden="true">
-          {accepting ? '✓' : '×'}
+          <AppIcon name={accepting ? 'check' : 'close'} size={18} />
         </div>
         <h2 id="wr-confirm-title">{accepting ? 'Accept this request?' : 'Decline this request?'}</h2>
         <p className="wr-confirm-task">{taskTitle}</p>

@@ -42,9 +42,11 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-svg.icn {
-  display: block;
+svg.icn,
+.fa-app-icon {
+  display: inline-block;
   flex-shrink: 0;
+  vertical-align: middle;
 }
 
 /* Global route-loading spinner */

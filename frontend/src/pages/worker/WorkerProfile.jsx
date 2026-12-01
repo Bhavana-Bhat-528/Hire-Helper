@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AppIcon from '../../components/common/AppIcon.jsx';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -414,7 +415,7 @@ export default function WorkerProfile() {
         <div className="wp-hero-person">
           <div className="wp-avatar-wrap">
             <Avatar initials={initials(user.name)} src={user.avatarUrl} size={88} />
-            <button type="button" className="wp-avatar-edit" onClick={() => avatarInputRef.current?.click()} disabled={uploading === 'avatar'} aria-label="Change profile picture">✎</button>
+            <button type="button" className="wp-avatar-edit" onClick={() => avatarInputRef.current?.click()} disabled={uploading === 'avatar'} aria-label="Change profile picture"><AppIcon name="camera" size={13} /></button>
           </div>
           <input
             ref={avatarInputRef}
@@ -442,9 +443,9 @@ export default function WorkerProfile() {
       </section>
 
       <section className="wp-stats-grid" aria-label="Worker statistics">
-        <div className="wp-stat-card"><span className="wp-stat-icon">✓</span><strong>{stats.completedJobs || 0}</strong><span>Completed jobs</span></div>
-        <div className="wp-stat-card"><span className="wp-stat-icon">↗</span><strong>{stats.activeJobs || 0}</strong><span>Active jobs</span></div>
-        <div className="wp-stat-card"><span className="wp-stat-icon">⌛</span><strong>{profile.experienceYears || 0}</strong><span>Years of experience</span></div>
+        <div className="wp-stat-card"><span className="wp-stat-icon"><AppIcon name="check" size={15} /></span><strong>{stats.completedJobs || 0}</strong><span>Completed jobs</span></div>
+        <div className="wp-stat-card"><span className="wp-stat-icon"><AppIcon name="arrowRight" size={15} /></span><strong>{stats.activeJobs || 0}</strong><span>Active jobs</span></div>
+        <div className="wp-stat-card"><span className="wp-stat-icon"><AppIcon name="clock" size={15} /></span><strong>{profile.experienceYears || 0}</strong><span>Years of experience</span></div>
       </section>
 
       <section className="wp-card wp-completeness">

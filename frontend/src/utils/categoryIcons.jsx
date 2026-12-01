@@ -1,30 +1,38 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  Wrench,
-  Zap,
-  Sparkles,
-  BookOpen,
-  Package,
-  Palette,
-  Hammer,
-  PaintBucket,
-  Home,
-  LayoutGrid,
-} from 'lucide-react';
+  faWrench,
+  faBolt,
+  faBroom,
+  faBookOpen,
+  faTruck,
+  faPalette,
+  faEllipsis,
+  faHammer,
+  faPaintRoller,
+  faHouse,
+} from '@fortawesome/free-solid-svg-icons';
 
 export const CATEGORY_ICON_MAP = {
-  Plumbing: Wrench,
-  Electrical: Zap,
-  Cleaning: Sparkles,
-  Tutoring: BookOpen,
-  Delivery: Package,
-  Design: Palette,
-  Carpentry: Hammer,
-  Painting: PaintBucket,
-  'Home Repair': Home,
-  Other: LayoutGrid,
+  Plumbing: faWrench,
+  Electrical: faBolt,
+  Cleaning: faBroom,
+  Tutoring: faBookOpen,
+  Delivery: faTruck,
+  Design: faPalette,
+  Carpentry: faHammer,
+  Painting: faPaintRoller,
+  'Home Repair': faHouse,
+  Other: faEllipsis,
 };
 
-export function CategoryIcon({ category, size = 16, strokeWidth = 1.75, className = '' }) {
-  const IconComponent = CATEGORY_ICON_MAP[category] || LayoutGrid;
-  return <IconComponent size={size} strokeWidth={strokeWidth} className={className} aria-hidden="true" />;
+export function CategoryIcon({ category, size = 16, className = '', style = {} }) {
+  const iconDef = CATEGORY_ICON_MAP[category] || faEllipsis;
+  return (
+    <FontAwesomeIcon
+      icon={iconDef}
+      className={`fa-app-icon ${className}`.trim()}
+      style={{ fontSize: `${size}px`, ...style }}
+      aria-hidden="true"
+    />
+  );
 }

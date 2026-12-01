@@ -1,24 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  ArrowLeft,
-  Calendar,
-  MapPin,
-  Pencil,
-  Lock,
-  Info,
-  ZoomIn,
-  CheckCircle2,
-  Phone,
-  Mail,
-  ArrowDownLeft,
-  ArrowUpRight,
-  RotateCcw,
-  AlertTriangle,
-  Handshake,
-  X,
-  Check,
-} from 'lucide-react';
 import './TaskDetails.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
@@ -273,7 +255,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
       {/* Top Navigation */}
       <div className="task-details-top-nav">
         <button className="back-nav-btn" onClick={() => onNavigate('my-requests')}>
-          <ArrowLeft size={15} />
+          <AppIcon name="arrowLeft" size={14} />
           <span>Back to My Requests</span>
         </button>
       </div>
@@ -291,14 +273,14 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             </div>
             <div className="task-hero-meta">
               <span className="task-meta-item">
-                <Calendar size={14} />
+                <AppIcon name="calendar" size={13} />
                 <span>
                   Posted {new Date(task.createdAt).toLocaleDateString()} at{' '}
                   {new Date(task.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </span>
               <span className="task-meta-item">
-                <MapPin size={14} />
+                <AppIcon name="location" size={13} />
                 <strong>{task.location || 'Local / On site'}</strong>
               </span>
             </div>
@@ -316,7 +298,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                     onClick={handleOpenEditModal}
                     disabled={Boolean(actionInProgress)}
                   >
-                    <Pencil size={14} />
+                    <AppIcon name="edit" size={13} />
                     <span>Edit Task</span>
                   </Button>
                 ) : (
@@ -326,7 +308,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                     disabled
                     title={task.editRestrictionReason || 'Editing is restricted'}
                   >
-                    <Lock size={14} />
+                    <AppIcon name="lock" size={13} />
                     <span>Edit Locked</span>
                   </Button>
                 )}
@@ -349,7 +331,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 disabled={Boolean(actionInProgress)}
                 onClick={() => setConfirmModal({ type: 'reopen' })}
               >
-                <RotateCcw size={14} />
+                <AppIcon name="reopen" size={13} />
                 <span>{actionInProgress === 'reopen' ? 'Reopening...' : 'Reopen Task'}</span>
               </Button>
             )}
@@ -359,7 +341,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         {/* Edit Restriction Explanation Banner */}
         {!task.isEditable && task.editRestrictionReason && task.status === 'Open' && (
           <div className="task-restriction-banner">
-            <Info size={16} className="restriction-banner-icon" />
+            <AppIcon name="info" size={15} className="restriction-banner-icon" />
             <div className="restriction-banner-text">
               <strong>Task Editing Unavailable:</strong> {task.editRestrictionReason}
             </div>
@@ -414,7 +396,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             >
               <img src={task.imageUrl} alt={task.title} className="task-details-photo-img" />
               <div className="task-details-photo-overlay">
-                <ZoomIn size={15} />
+                <AppIcon name="zoomIn" size={14} />
                 <span>Click to expand photo</span>
               </div>
             </div>
@@ -445,12 +427,12 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   Assigned Provider: {task.assignedTo.name}
                 </div>
                 <div className="assigned-provider-sub">
-                  <CheckCircle2 size={14} />
+                  <AppIcon name="verified" size={13} />
                   <span>Confirmed and assigned to perform this work.</span>
                 </div>
                 <div className="assigned-provider-contacts">
-                  <span><Phone size={13} /> {task.assignedTo.phone || 'Phone verified'}</span>
-                  <span><Mail size={13} /> {task.assignedTo.email}</span>
+                  <span><AppIcon name="phone" size={12} /> {task.assignedTo.phone || 'Phone verified'}</span>
+                  <span><AppIcon name="email" size={12} /> {task.assignedTo.email}</span>
                 </div>
               </div>
             </div>
@@ -474,7 +456,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         {task.assignedTo && (
           <div className="agreed-terms-spotlight">
             <div className="agreed-terms-header">
-              <Lock size={18} className="terms-lock-icon" />
+              <AppIcon name="lock" size={16} className="terms-lock-icon" />
               <div>
                 <strong className="terms-heading">Agreed Contract Terms</strong>
                 <span className="terms-subheading">
@@ -532,12 +514,12 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                     <span className={`interaction-direction-pill ${isIncoming ? 'incoming' : 'outgoing'}`}>
                       {isIncoming ? (
                         <>
-                          <ArrowDownLeft size={13} />
+                          <AppIcon name="incoming" size={12} />
                           <span>Incoming Application from Provider</span>
                         </>
                       ) : (
                         <>
-                          <ArrowUpRight size={13} />
+                          <AppIcon name="outgoing" size={12} />
                           <span>Outgoing Request to Provider</span>
                         </>
                       )}
@@ -622,7 +604,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                           disabled={Boolean(actionInProgress)}
                           onClick={() => setConfirmModal({ type: 'accept', application: app })}
                         >
-                          {isProcessingThis ? 'Processing...' : '✓ Accept Application'}
+                          <AppIcon name="check" size={13} />
+                          <span>{isProcessingThis ? 'Processing...' : 'Accept Application'}</span>
                         </Button>
                       </>
                     )}
@@ -708,7 +691,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   onClick={handleOpenEditModal}
                   disabled={Boolean(actionInProgress)}
                 >
-                  <Pencil size={14} />
+                  <AppIcon name="edit" size={13} />
                   <span>Edit Task Details</span>
                 </Button>
               )}
@@ -737,7 +720,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               disabled={Boolean(actionInProgress)}
               onClick={() => setConfirmModal({ type: 'complete' })}
             >
-              ✓ Mark Task Completed
+              <AppIcon name="check" size={13} />
+              <span>Mark Task Completed</span>
             </Button>
           )}
 
@@ -748,7 +732,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               disabled={Boolean(actionInProgress)}
               onClick={() => setConfirmModal({ type: 'reopen' })}
             >
-              {actionInProgress === 'reopen' ? 'Reopening...' : '🔄 Reopen Task'}
+              <AppIcon name="reopen" size={13} />
+              <span>{actionInProgress === 'reopen' ? 'Reopening...' : 'Reopen Task'}</span>
             </Button>
           )}
         </div>
@@ -763,7 +748,7 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               onClick={() => setSelectedPhoto(null)}
               aria-label="Close"
             >
-              ✕
+              <AppIcon name="close" size={15} />
             </button>
             <img src={selectedPhoto} alt="Task View" className="lightbox-full-img" />
           </div>
@@ -793,13 +778,13 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 onClick={() => setIsEditModalOpen(false)}
                 aria-label="Close modal"
               >
-                <X size={18} />
+                <AppIcon name="close" size={16} />
               </button>
             </div>
 
             {editServerError && (
               <div className="edit-task-error-alert">
-                <span>⚠️</span>
+                <AppIcon name="warning" size={14} />
                 <span>{editServerError}</span>
               </div>
             )}
@@ -931,18 +916,19 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--teal)',
                     }}
                   >
-                    🔄
+                    <AppIcon name="reopen" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Reopen Closed Task?</h3>
                 </div>
                 <p style={{ fontSize: '14px', color: 'var(--ink-soft)', lineHeight: '1.5', margin: '0 0 16px' }}>
                   Are you sure you want to reopen <strong>"{task.title}"</strong>?
                   <br /><br />
-                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)' }}>
-                    ℹ️ The task status will be set back to "Open" and it will become eligible for further provider interactions. Existing request history will be preserved.
+                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <AppIcon name="info" size={13} />
+                    <span>The task status will be set back to "Open" and it will become eligible for further provider interactions. Existing request history will be preserved.</span>
                   </span>
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -969,10 +955,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--coral)',
                     }}
                   >
-                    ⚠️
+                    <AppIcon name="warning" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Cancel Service Request?</h3>
                 </div>
@@ -1005,10 +991,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--teal)',
                     }}
                   >
-                    🤝
+                    <AppIcon name="handshake" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Accept Provider Application?</h3>
                 </div>
@@ -1017,8 +1003,9 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   <strong>{confirmModal.application.applicant?.name}</strong> to{' '}
                   <em>"{task.title}"</em>?
                   <br /><br />
-                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)' }}>
-                    ℹ️ Accepting this provider will automatically update the task to "In Progress" and decline any other pending applications.
+                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <AppIcon name="info" size={13} />
+                    <span>Accepting this provider will automatically update the task to "In Progress" and decline any other pending applications.</span>
                   </span>
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -1049,10 +1036,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--coral)',
                     }}
                   >
-                    ⚠️
+                    <AppIcon name="warning" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Decline Provider Application?</h3>
                 </div>

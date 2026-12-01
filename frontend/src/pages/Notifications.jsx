@@ -1,15 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Inbox,
-  Handshake,
-  AlertCircle,
-  CheckCircle2,
-  Bell,
-  Check,
-  Trash2,
-} from 'lucide-react';
 import './Notifications.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
@@ -172,15 +164,15 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
   const getNotificationIcon = (type) => {
     switch (type) {
       case 'REQUEST_RECEIVED':
-        return { symbol: <Inbox size={17} />, chipClass: 'received' };
+        return { symbol: <AppIcon name="incomingRequests" size={16} />, chipClass: 'received' };
       case 'REQUEST_ACCEPTED':
-        return { symbol: <Handshake size={17} />, chipClass: 'accepted' };
+        return { symbol: <AppIcon name="handshake" size={16} />, chipClass: 'accepted' };
       case 'REQUEST_REJECTED':
-        return { symbol: <AlertCircle size={17} />, chipClass: 'rejected' };
+        return { symbol: <AppIcon name="error" size={16} />, chipClass: 'rejected' };
       case 'TASK_COMPLETED':
-        return { symbol: <CheckCircle2 size={17} />, chipClass: 'completed' };
+        return { symbol: <AppIcon name="verified" size={16} />, chipClass: 'completed' };
       default:
-        return { symbol: <Bell size={17} />, chipClass: 'general' };
+        return { symbol: <AppIcon name="notifications" size={16} />, chipClass: 'general' };
     }
   };
 
@@ -216,7 +208,7 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
               disabled={Boolean(actionInProgress)}
               onClick={handleMarkAllRead}
             >
-              <Check size={14} />
+              <AppIcon name="check" size={13} />
               <span>{actionInProgress === 'mark-all' ? 'Marking...' : 'Mark All as Read'}</span>
             </Button>
           )}
@@ -270,7 +262,9 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
         </Card>
       ) : filteredNotifications.length === 0 ? (
         <div className="notifications-empty-card">
-          <div className="notifications-empty-icon">🔔</div>
+          <div className="notifications-empty-icon">
+            <AppIcon name="notificationsRegular" size={22} />
+          </div>
           <h3>
             {activeFilter === 'Unread'
               ? 'No unread notifications'
@@ -368,7 +362,8 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
 
                   {n.relatedTask && (
                     <span className="notif-related-task-tag">
-                      📌 Task: {typeof n.relatedTask === 'object' ? n.relatedTask.title : 'View Task'}
+                      <AppIcon name="pin" size={11} />
+                      <span>Task: {typeof n.relatedTask === 'object' ? n.relatedTask.title : 'View Task'}</span>
                     </span>
                   )}
 
@@ -395,7 +390,7 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
                       title="Mark as read"
                       aria-label="Mark as read"
                     >
-                      ✓
+                      <AppIcon name="check" size={13} />
                     </button>
                   )}
 
@@ -406,7 +401,7 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
                     title="Delete notification"
                     aria-label="Delete notification"
                   >
-                    🗑️
+                    <AppIcon name="trash" size={13} />
                   </button>
 
                   {isClickable && (
@@ -446,10 +441,10 @@ export default function Notifications({ portalType = 'user', onNavigate, showToa
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '20px',
+                  color: 'var(--coral)',
                 }}
               >
-                ⚠️
+                <AppIcon name="warning" size={18} />
               </div>
               <h3 style={{ margin: 0, fontSize: '18px' }}>Clear All Notifications?</h3>
             </div>

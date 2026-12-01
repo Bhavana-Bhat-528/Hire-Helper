@@ -1,14 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Search,
-  MapPin,
-  BadgeCheck,
-  ArrowRight,
-  Users,
-  X,
-} from 'lucide-react';
 import './ServiceProviders.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
@@ -92,7 +85,7 @@ export default function ServiceProviders({
       <div className="providers-search-header">
         <div className="search-controls-row">
           <div className="provider-search-box">
-            <Search size={16} className="search-icn" />
+            <AppIcon name="search" size={14} className="search-icn" />
             <input
               type="text"
               placeholder="Search providers by name, skill, or specialty..."
@@ -103,7 +96,7 @@ export default function ServiceProviders({
           </div>
 
           <div className="provider-location-box">
-            <MapPin size={16} className="search-icn" />
+            <AppIcon name="location" size={14} className="search-icn" />
             <input
               type="text"
               placeholder="Filter by city or area..."
@@ -121,7 +114,7 @@ export default function ServiceProviders({
               onClick={handleResetFilters}
               style={{ height: '42px' }}
             >
-              <X size={14} />
+              <AppIcon name="close" size={13} />
               <span>Clear Filters</span>
             </Button>
           )}
@@ -156,7 +149,7 @@ export default function ServiceProviders({
       ) : providers.length === 0 ? (
         <div className="providers-empty-box">
           <div className="providers-empty-icon">
-            <Users size={22} />
+            <AppIcon name="providers" size={20} />
           </div>
           <h3 style={{ margin: '0 0 6px', fontSize: '18px' }}>No matching service providers</h3>
           <p style={{ color: 'var(--ink-soft)', maxWidth: '420px', margin: '0 auto 20px' }}>
@@ -201,7 +194,7 @@ export default function ServiceProviders({
                     <div className="provider-name-row">
                       <h3>{p.name}</h3>
                       {p.isVerified && (
-                        <BadgeCheck size={16} className="provider-verified-icon" title="Verified Provider" />
+                        <AppIcon name="verified" size={14} className="provider-verified-icon" title="Verified Provider" />
                       )}
                     </div>
                     <div className="provider-title-sub">
@@ -222,7 +215,7 @@ export default function ServiceProviders({
 
                 {locationText && (
                   <div className="provider-location-line">
-                    <MapPin size={13} />
+                    <AppIcon name="location" size={12} />
                     <span>{locationText}</span>
                   </div>
                 )}
@@ -263,7 +256,7 @@ export default function ServiceProviders({
                     }}
                   >
                     <span>View Profile</span>
-                    <ArrowRight size={14} />
+                    <AppIcon name="arrowRight" size={13} />
                   </Button>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './WorkerDashboard.css';
+import AppIcon from '../../components/common/AppIcon.jsx';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import JobVerificationCard from '../../components/worker/JobVerificationCard.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -455,7 +456,12 @@ export default function WorkerDashboard() {
                     <div className="wd-appt-title">{appt.title}</div>
                     <div className="wd-appt-meta">
                       {appt.postedBy?.name && <span>{appt.postedBy.name}</span>}
-                      {appt.location && <span>📍 {appt.location}</span>}
+                      {appt.location && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <AppIcon name="location" size={12} />
+                          <span>{appt.location}</span>
+                        </span>
+                      )}
                       {appt.category && (
                         <span className="wd-appt-badge">{appt.category}</span>
                       )}

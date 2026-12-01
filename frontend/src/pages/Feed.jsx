@@ -1,16 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Search,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  ClipboardList,
-  BadgeCheck,
-  MapPin,
-  Plus,
-} from 'lucide-react';
 import './Feed.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
@@ -107,7 +98,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
         </div>
 
         <form className="feed-search-form" onSubmit={handleSearchSubmit}>
-          <Search size={18} className="feed-search-icon" />
+          <AppIcon name="search" size={16} className="feed-search-icon" />
           <input
             type="text"
             className="feed-search-input"
@@ -164,7 +155,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
           size="sm"
           onClick={() => onNavigate('submit-request')}
         >
-          <Plus size={15} strokeWidth={2.2} />
+          <AppIcon name="plus" size={14} />
           <span>Post a Request</span>
         </Button>
       </div>
@@ -181,7 +172,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
               onClick={() => onNavigate('my-requests')}
             >
               <span>Manage all</span>
-              <ArrowRight size={14} />
+              <AppIcon name="arrowRight" size={13} />
             </button>
           </div>
 
@@ -196,7 +187,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
           ) : activeTasks.length === 0 ? (
             <div className="feed-empty-box">
               <div className="feed-empty-icon">
-                <ClipboardList size={22} />
+                <AppIcon name="requests" size={20} />
               </div>
               <h4>No active requests right now</h4>
               <p>Post a task to connect with verified local service providers.</p>
@@ -240,7 +231,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
                         </span>
                         {task.location && (
                           <span className="feed-req-meta-item">
-                            <MapPin size={13} />
+                            <AppIcon name="location" size={12} />
                             <span>{task.location}</span>
                           </span>
                         )}
@@ -248,12 +239,12 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
 
                       {task.assignedTo ? (
                         <div className="feed-req-status-note assigned">
-                          <CheckCircle2 size={13} />
+                          <AppIcon name="verified" size={13} />
                           <span>Assigned to {task.assignedTo.name}</span>
                         </div>
                       ) : pendingCount > 0 ? (
                         <div className="feed-req-status-note pending">
-                          <Clock size={13} />
+                          <AppIcon name="clock" size={13} />
                           <span>
                             {pendingCount} pending response{pendingCount === 1 ? '' : 's'}
                           </span>
@@ -279,7 +270,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
               onClick={() => onNavigate('providers')}
             >
               <span>Browse directory</span>
-              <ArrowRight size={14} />
+              <AppIcon name="arrowRight" size={13} />
             </button>
           </div>
 
@@ -323,7 +314,7 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
                     <div className="feed-prov-info">
                       <div className="feed-prov-name-row">
                         <span className="feed-prov-name">{p.name}</span>
-                        <BadgeCheck size={15} className="feed-prov-verified" title="Verified Provider" />
+                        <AppIcon name="verified" size={14} className="feed-prov-verified" title="Verified Provider" />
                       </div>
                       <div className="feed-prov-meta">
                         {primarySkills ? <span>{primarySkills}</span> : <span>Service Specialist</span>}

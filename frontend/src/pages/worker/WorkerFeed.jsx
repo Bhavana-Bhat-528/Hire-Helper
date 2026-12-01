@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './WorkerFeed.css';
+import AppIcon from '../../components/common/AppIcon.jsx';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
 import ApplyModal from './WorkerFeedApplyModal.jsx';
 import api from '../../utils/api.js';
@@ -293,7 +294,12 @@ function MyApplications() {
                 <span>{task.category}</span>
                 <span>Offered: {fmtBudget(app.proposedPrice)}</span>
                 <span>Applied {relTime(app.createdAt)}</span>
-                {task.location && <span>📍 {task.location}</span>}
+                {task.location && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <AppIcon name="location" size={12} />
+                    <span>{task.location}</span>
+                  </span>
+                )}
               </div>
             </div>
             <span className={`wf-app-status ${app.status}`}>

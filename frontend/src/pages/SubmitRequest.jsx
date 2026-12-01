@@ -1,12 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  UserCheck,
-  AlertCircle,
-  UploadCloud,
-  CheckCircle2,
-  Trash2,
-} from 'lucide-react';
 import './SubmitRequest.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Input from '../components/common/Input/Input.jsx';
 import api from '../utils/api.js';
@@ -286,7 +280,7 @@ export default function SubmitRequest({
       <div className="submit-form-card">
         {serverError && (
           <div className="submission-error-banner">
-            <AlertCircle size={16} />
+            <AppIcon name="error" size={15} />
             <span>{serverError}</span>
           </div>
         )}
@@ -294,7 +288,7 @@ export default function SubmitRequest({
         {targetProvider && (
           <div className="preselected-provider-banner">
             <div className="preselected-provider-left">
-              <UserCheck size={16} />
+              <AppIcon name="userCheck" size={15} />
               <span>
                 <strong>Direct Request:</strong> Sending directly to {targetProvider.name}
               </span>
@@ -450,7 +444,7 @@ export default function SubmitRequest({
                       <span className="badge-loading">Uploading photo...</span>
                     ) : (
                       <span className="badge-ready">
-                        <CheckCircle2 size={14} />
+                        <AppIcon name="verified" size={14} />
                         <span>Photo attached {uploadProvider === 'cloudinary' ? '(Cloudinary)' : ''}</span>
                       </span>
                     )}
@@ -474,7 +468,7 @@ export default function SubmitRequest({
                       disabled={uploadingImage}
                       onClick={handleRemovePhoto}
                     >
-                      <Trash2 size={13} />
+                      <AppIcon name="trash" size={13} />
                       <span>Remove</span>
                     </Button>
                   </div>
@@ -490,7 +484,7 @@ export default function SubmitRequest({
                   onClick={() => !uploadingImage && fileInputRef.current?.click()}
                 >
                   <div className="dropzone-content">
-                    <UploadCloud size={28} strokeWidth={1.6} className="dropzone-icon" />
+                    <AppIcon name="upload" size={26} className="dropzone-icon" />
                     <div className="dropzone-primary-text">
                       <span>Click to upload</span> or drag and drop a photo
                     </div>

@@ -1,16 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  Search,
-  MapPin,
-  Calendar,
-  Pencil,
-  Lock,
-  Users,
-  CheckCircle2,
-  ArrowRight,
-  ClipboardList,
-} from 'lucide-react';
 import './MyRequests.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
@@ -89,7 +79,7 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
         </div>
 
         <div className="search-input-wrap">
-          <Search size={15} className="search-icon" />
+          <AppIcon name="search" size={14} className="search-icon" />
           <input
             type="text"
             placeholder="Search your requests..."
@@ -115,7 +105,7 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
       ) : filteredTasks.length === 0 ? (
         <div className="requests-empty-card">
           <div className="requests-empty-icon">
-            <ClipboardList size={22} />
+            <AppIcon name="requests" size={20} />
           </div>
           <h3 style={{ margin: '0 0 6px', fontSize: '18px' }}>No requests found</h3>
           <p style={{ color: 'var(--ink-soft)', maxWidth: '420px', margin: '0 auto 20px' }}>
@@ -162,7 +152,7 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                     {task.status === 'Open' && (
                       task.isEditable ? (
                         <span className="editability-badge editable" title="Task details can be edited">
-                          <Pencil size={11} />
+                          <AppIcon name="edit" size={11} />
                           <span>Editable</span>
                         </span>
                       ) : (
@@ -170,7 +160,7 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                           className="editability-badge locked"
                           title={task.editRestrictionReason || 'Editing locked'}
                         >
-                          <Lock size={11} />
+                          <AppIcon name="lock" size={11} />
                           <span>Locked</span>
                         </span>
                       )
@@ -191,12 +181,12 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                       <span className="compact-meta-budget">{formatINR(task.budget)}</span>
                     </div>
                     <div className="compact-meta-item">
-                      <MapPin size={14} />
+                      <AppIcon name="location" size={13} />
                       <span>{task.location || 'Local / On site'}</span>
                     </div>
                     {task.deadline && (
                       <div className="compact-meta-item">
-                        <Calendar size={14} />
+                        <AppIcon name="calendar" size={13} />
                         <span>Due {new Date(task.deadline).toLocaleDateString()}</span>
                       </div>
                     )}
@@ -205,12 +195,12 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                   <div className="compact-right-group">
                     {task.assignedTo ? (
                       <span className="compact-status-pill assigned">
-                        <CheckCircle2 size={13} />
+                        <AppIcon name="verified" size={13} />
                         <span>Assigned: {task.assignedTo.name}</span>
                       </span>
                     ) : interactionCount > 0 ? (
                       <span className={`compact-status-pill interactions ${pendingApplicants.length > 0 ? 'has-pending' : ''}`}>
-                        <Users size={13} />
+                        <AppIcon name="providers" size={13} />
                         <span>
                           {interactionCount} interaction{interactionCount === 1 ? '' : 's'}
                           {pendingApplicants.length > 0 ? ` (${pendingApplicants.length} pending)` : ''}
@@ -224,7 +214,7 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
 
                     <span className="view-details-arrow" aria-hidden="true">
                       <span>View details</span>
-                      <ArrowRight size={14} />
+                      <AppIcon name="arrowRight" size={13} />
                     </span>
                   </div>
                 </div>
