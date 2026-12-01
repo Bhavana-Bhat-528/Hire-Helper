@@ -5,6 +5,7 @@ import api, { setStoredAuth } from '../utils/api.js';
 import AuthCard from '../components/auth/AuthCard.jsx';
 
 const homeForRole = (role) => (role === 'jobseeker' ? '/worker/dashboard' : '/user/feed');
+const formatWait = (seconds) => `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 
 export default function VerifyEmail() {
     const { state } = useLocation();
@@ -15,7 +16,7 @@ export default function VerifyEmail() {
     const [notice, setNotice] = useState(state?.notice || '');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [wait, setWait] = useState(60);
+    const [wait, setWait] = useState(300);
 
     useEffect(() => {
         if (wait <= 0)
@@ -50,7 +51,7 @@ export default function VerifyEmail() {
                 email: email.trim()
             });
             setNotice('A new code is on its way.');
-            setWait(60);
+            setWait(300);
         } catch (resendError) { setError(resendError.message || 'Unable to send a new code.'); }
     };
     return (<AuthCard title="Check your email" intro="Enter the 6-digit code to verify your account.">
@@ -88,7 +89,7 @@ export default function VerifyEmail() {
         </form>
         <div className="auth-links">
             <button type="button" className="auth-link-btn" onClick={handleResend} disabled={wait > 0}>
-                {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+                {wait > 0 ? `Send a new code in ${formatWait(wait)}` : 'Send a new code'}
             </button>
             <Link to="/login">Back to sign in</Link>
         </div>

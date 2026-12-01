@@ -4,16 +4,17 @@ import sendEmail from './sendEmail.js';
 
 export const OTP_TTL_MS = 10 * 60 * 1000;      // a code is valid for 10 minutes export
 const RESEND_COOLDOWN_MS = 60 * 1000;           // one new code per minute export const
+export const ACCOUNT_OTP_RESEND_COOLDOWN_MS = 5 * 60 * 1000;
 export const MAX_ATTEMPTS = 5;                  // wrong guesses before the code is burned 
 const hashOtp = (otp) => 
     crypto.createHash('sha256').update(String(otp)).digest('hex');
 
 // True when enough time has passed since the last code was issued.
-export const canResend = (user) => {   
+export const canResend = (user, cooldownMs = RESEND_COOLDOWN_MS) => {   
     if (!user.otpExpiry) 
         return true;   
     const issuedAt = new Date(user.otpExpiry).getTime() - OTP_TTL_MS;   
-    return Date.now() - issuedAt >= RESEND_COOLDOWN_MS; 
+    return Date.now() - issuedAt >= cooldownMs; 
 };
 
 const COPY = {   

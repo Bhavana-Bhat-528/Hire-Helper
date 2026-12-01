@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../utils/api.js';
 import AuthCard, { PasswordInput } from '../components/auth/AuthCard.jsx';
 
+const formatWait = (seconds) => `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
+
 export default function ResetPassword() {
 
     const { state } = useLocation();
@@ -14,7 +16,7 @@ export default function ResetPassword() {
     const [notice, setNotice] = useState(state?.notice || '');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [wait, setWait] = useState(60);
+    const [wait, setWait] = useState(300);
 
     useEffect(() => {
         if (wait <= 0)
@@ -56,7 +58,7 @@ export default function ResetPassword() {
         try {
             await api.post('/auth/forgot-password', { email: email.trim() });
             setNotice('If that account exists, a new code is on its way.');
-            setWait(60);
+            setWait(300);
         } catch (resendError) {
             setError(resendError.message || 'Unable to send a new code.');
         }
@@ -116,7 +118,7 @@ export default function ResetPassword() {
         </form>
         <div className="auth-links">
             <button type="button" className="auth-link-btn" onClick={handleResend} disabled={wait > 0}>
-                {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+                {wait > 0 ? `Send a new code in ${formatWait(wait)}` : 'Send a new code'}
             </button>
             <Link to="/login">Back to sign in</Link>
         </div>
