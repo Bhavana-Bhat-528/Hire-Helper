@@ -10,16 +10,6 @@ import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
 import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
-const CATEGORIES = [
-  'Plumbing',
-  'Electrical',
-  'Cleaning',
-  'Tutoring',
-  'Delivery',
-  'Design',
-  'Other',
-];
-
 function getGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good morning';
@@ -111,24 +101,6 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
             Find Help
           </Button>
         </form>
-
-        <div className="feed-categories-row">
-          <span className="feed-categories-label">Popular:</span>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className="feed-category-pill"
-              onClick={() => {
-                if (onSelectCategory) onSelectCategory(cat);
-                onNavigate('providers');
-              }}
-            >
-              <CategoryIcon category={cat} size={14} />
-              <span>{cat}</span>
-            </button>
-          ))}
-        </div>
       </section>
 
       {/* Compact Activity Summary Strip */}
