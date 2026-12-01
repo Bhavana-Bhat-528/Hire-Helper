@@ -207,6 +207,9 @@ html {
   background: #ffffff;
   border-top: 1px solid #E5ECE9;
   padding: 16px 0 20px;
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
 }
 
 .lh-mobile-menu-inner {
@@ -390,11 +393,14 @@ html {
 /* ── How It Works ──────────────────────────────────────────────────────── */
 .lh-role-switch {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   background: #E5ECE9;
   padding: 4px;
   border-radius: 12px;
   margin-top: 24px;
   gap: 4px;
+  max-width: 100%;
 }
 
 .lh-role-tab {
@@ -476,7 +482,7 @@ html {
 /* ── Explore Services ──────────────────────────────────────────────────── */
 .lh-categories-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 18px;
 }
 
@@ -617,6 +623,7 @@ html {
 .lh-portal-header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding-bottom: 18px;
   border-bottom: 1px solid #EEF2F1;
@@ -663,6 +670,8 @@ html {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 12px 14px;
   background: #F8FBFA;
   border-radius: 10px;
@@ -924,6 +933,43 @@ html {
   .lh-hero-ctas .lh-btn,
   .lh-cta-actions .lh-btn {
     width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .lh-container {
+    width: min(1160px, 100% - 24px);
+  }
+
+  .lh-navbar-inner {
+    min-height: 64px;
+    gap: 12px;
+  }
+
+  .lh-brand-text strong {
+    font-size: 17px;
+  }
+
+  .lh-hero-desc,
+  .lh-section-header p {
+    font-size: 15px;
+  }
+
+  .lh-portal-body,
+  .lh-step-card,
+  .lh-reason-card,
+  .lh-trust-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 374px) {
+  .lh-mobile-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .lh-cta-banner {
+    padding: 24px 18px;
   }
 }
 

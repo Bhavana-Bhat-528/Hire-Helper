@@ -151,8 +151,20 @@
   text-align: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .admin-search {
     display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .admin-notif-dropdown {
+    position: fixed;
+    top: calc(var(--topbar-height, 64px) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 88px);
   }
 }

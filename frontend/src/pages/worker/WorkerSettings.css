@@ -29,7 +29,7 @@
 
 .ws-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 20px;
 }
 
@@ -279,7 +279,12 @@
 
 @media (max-width: 640px) {
   .ws-page {
+    padding: 8px 4px;
+  }
+
+  .ws-card {
     padding: 16px;
+    border-radius: 16px;
   }
 
   .ws-header,

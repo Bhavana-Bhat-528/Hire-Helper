@@ -145,7 +145,7 @@ export default function AdminAnalytics() {
           {demandByCity.length === 0 ? (
             <EmptyState icon="pin" text="No locations recorded yet." />
           ) : (
-            <div className="ad-table-wrap">
+            <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Analytics breakdown table">
               <table className="ad-table">
                 <thead>
                   <tr>

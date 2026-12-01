@@ -88,6 +88,10 @@
     
 @media (max-width: 480px) {
   .role-choice { grid-template-columns: 1fr; }
+  .otp-input {
+    letter-spacing: 0.3em;
+    font-size: 18px !important;
+  }
 }
 
 /* show/hide password eye */ 

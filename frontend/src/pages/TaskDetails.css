@@ -705,4 +705,7 @@
     flex-direction: column;
     align-items: stretch;
   }
+  .task-bottom-management-bar button {
+    width: 100%;
+  }
 }

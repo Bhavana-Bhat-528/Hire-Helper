@@ -132,7 +132,7 @@ export default function AdminTasks() {
         {rows.length === 0 ? (
           <EmptyState icon="clipboard" text={view === 'tasks' ? 'No tasks match these filters.' : 'No requests match these filters.'} />
         ) : (
-          <div className="ad-table-wrap">
+          <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Tasks management table">
             {view === 'tasks' ? (
               <table className="ad-table">
                 <thead>

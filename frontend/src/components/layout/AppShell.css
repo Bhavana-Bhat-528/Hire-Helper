@@ -53,6 +53,25 @@
 
 .app-shell-brand-text {
   min-width: 0;
+  flex: 1;
+}
+
+.app-shell-drawer-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.app-shell-drawer-close:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .app-shell-brand-text h1 {
@@ -320,13 +339,19 @@
   min-width: 0;
 }
 
-/* ── Responsive Drawer (<= 900px) ──────────────────────────────────────── */
-@media (max-width: 900px) {
+/* ── Responsive Drawer (<= 1023px, Tablet & Mobile) ──────────────────── */
+@media (max-width: 1023px) {
   .app-shell-sidebar {
     transform: translateX(-100%);
+    width: min(280px, 84vw);
+    min-width: 0;
+    max-width: min(280px, 84vw);
   }
   .app-shell-sidebar.open {
     transform: translateX(0);
+  }
+  .app-shell-drawer-close {
+    display: inline-flex;
   }
   .app-shell-main {
     margin-left: 0;
@@ -335,7 +360,7 @@
   .app-shell-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(18, 63, 58, 0.35);
+    background: rgba(18, 63, 58, 0.4);
     backdrop-filter: blur(2px);
     z-index: 950;
   }
@@ -344,9 +369,31 @@
   }
   .app-shell-topbar {
     padding: 0 16px;
+    gap: 10px;
   }
   .app-shell-viewport {
     padding: 20px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-shell-topbar {
+    padding: 0 12px;
+  }
+  .app-shell-topbar-title {
+    font-size: 16px;
+  }
+  .app-shell-viewport {
+    padding: 16px 12px;
+  }
+  .signout-modal-card {
+    padding: 18px;
+  }
+  .signout-modal-actions {
+    flex-wrap: wrap;
+  }
+  .signout-modal-actions > * {
+    flex: 1 1 120px;
   }
 }
 

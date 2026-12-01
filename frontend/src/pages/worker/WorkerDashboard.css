@@ -879,7 +879,11 @@
 }
 
 @media (max-width: 480px) {
-  .wd-stats-row { grid-template-columns: 1fr 1fr; }
+  .wd-stats-row { grid-template-columns: 1fr 1fr; gap: 12px; }
   .wd-quick-grid { grid-template-columns: 1fr; }
   .wd-req-card { flex-direction: column; }
+}
+
+@media (max-width: 374px) {
+  .wd-stats-row { grid-template-columns: 1fr; }
 }

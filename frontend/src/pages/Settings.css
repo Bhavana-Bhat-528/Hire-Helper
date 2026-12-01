@@ -185,3 +185,31 @@
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
+
+@media (max-width: 640px) {
+  .settings-card {
+    padding: 20px 16px;
+  }
+
+  .profile-avatar-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .avatar-actions-header {
+    flex-wrap: wrap;
+  }
+
+  .toggle-setting-row {
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .settings-footer {
+    flex-direction: column;
+  }
+
+  .settings-footer button {
+    width: 100%;
+  }
+}

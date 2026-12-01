@@ -107,6 +107,8 @@
 
 .ad-segmented {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     gap: 4px;
     padding: 4px;
     border-radius: 24px;
@@ -546,6 +548,8 @@ button.ad-kpi:hover {
 /* -- Tables ------------------------------------------------------------- */
 .ad-table-wrap {
     overflow-x: auto;
+    max-inline-size: 100%;
+    -webkit-overflow-scrolling: touch;
 }
 
 .ad-table {
@@ -1155,7 +1159,8 @@ button.ad-kpi:hover {
 
     .ad-kpis,
     .ad-kpis.three,
-    .ad-skel-row {
+    .ad-skel-row,
+    .ad-form-grid {
         grid-template-columns: 1fr;
     }
 
@@ -1163,7 +1168,24 @@ button.ad-kpi:hover {
         flex-direction: column;
     }
 
-    .ad-search-field {
+    .ad-search-field,
+    .ad-toolbar-group {
         width: 100%;
+    }
+
+    .ad-toolbar select,
+    .ad-field select {
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+
+    .ad-card {
+        padding: 16px;
+    }
+
+    .ad-modal-card,
+    .ad-dialog {
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
     }
 }

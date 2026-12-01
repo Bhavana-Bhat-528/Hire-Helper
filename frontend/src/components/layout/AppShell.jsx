@@ -60,6 +60,27 @@ export default function AppShell({
     }
   };
 
+  // Manage Escape key & background scroll lock when mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onMobileOpenChange?.(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileOpen, onMobileOpenChange]);
+
   // Manage Escape key, background scroll lock, and initial focus when modal opens
   useEffect(() => {
     if (!signOutModalOpen) return undefined;
@@ -110,9 +131,25 @@ export default function AppShell({
             <h1>Hire-Helper</h1>
             <p>{portalLabel}</p>
           </div>
+          <button
+            type="button"
+            className="app-shell-drawer-close"
+            onClick={closeSidebar}
+            aria-label="Close navigation menu"
+          >
+            <AppIcon name="close" size={18} />
+          </button>
         </div>
 
-        <nav className="app-shell-nav" aria-label="Main navigation">
+        <nav
+          className="app-shell-nav"
+          aria-label="Main navigation"
+          onClick={(e) => {
+            if (mobileOpen && e.target.closest('a, button')) {
+              closeSidebar();
+            }
+          }}
+        >
           <div className="app-shell-nav-group">{navGroupTitle}</div>
           {navContent}
         </nav>

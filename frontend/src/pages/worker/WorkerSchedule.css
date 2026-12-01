@@ -762,6 +762,8 @@
   }
   .ws-modal {
     padding: 23px 17px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
   }
   .ws-hours-row {
     grid-template-columns: 60px minmax(0, 1fr) 13px minmax(0, 1fr) 39px;
@@ -775,5 +777,21 @@
   }
   .ws-hours-row input {
     font-size: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ws-hours-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  .ws-hours-row > strong {
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+  .ws-hours-row > button,
+  .ws-hours-row > .ws-toggle-wrap {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }

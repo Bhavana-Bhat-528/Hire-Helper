@@ -55,7 +55,7 @@
 /* Provider Grid */
 .providers-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 18px;
 }
 
@@ -233,4 +233,25 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 14px;
+}
+
+@media (max-width: 640px) {
+  .search-controls-row {
+    flex-direction: column;
+  }
+
+  .provider-search-box,
+  .provider-location-box {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .provider-card {
+    padding: 16px;
+  }
+
+  .provider-stats-bar {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
 }

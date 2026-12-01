@@ -194,3 +194,21 @@
     opacity: 1;
   }
 }
+
+@media (max-width: 540px) {
+  .notification-dropdown {
+    position: fixed;
+    top: calc(var(--topbar-height, 64px) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 88px);
+  }
+
+  .toast-banner {
+    left: 12px;
+    right: 12px;
+    bottom: 16px;
+  }
+}

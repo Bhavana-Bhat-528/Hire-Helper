@@ -5,6 +5,7 @@
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-padding-top: 76px;
 }
 
 body {
@@ -15,6 +16,17 @@ body {
   font-weight: var(--font-weight-regular);
   font-size: 15px;
   line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+img,
+video {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
 }
 
 h1, h2, h3, h4, .display {
@@ -23,6 +35,16 @@ h1, h2, h3, h4, .display {
   line-height: 1.25;
   color: var(--ink);
   letter-spacing: -0.015em;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+@media (pointer: coarse) {
+  :where(button, select, input:not([type="checkbox"], [type="radio"])) {
+    min-height: 44px;
+  }
 }
 
 button,
