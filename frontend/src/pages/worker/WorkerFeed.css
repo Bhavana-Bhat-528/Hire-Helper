@@ -23,7 +23,7 @@
   font-weight: 700;
   color: var(--ink);
   margin: 0 0 4px;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   letter-spacing: -0.02em;
 }
 
@@ -67,7 +67,7 @@
   color: var(--ink-soft);
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
 }
 
 .wf-tab-btn.active {
@@ -109,7 +109,7 @@
   border: 1.5px solid var(--border);
   border-radius: 10px;
   font-size: 14px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   color: var(--ink);
   background: #fff;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -127,7 +127,7 @@
   border: 1.5px solid var(--border);
   border-radius: 10px;
   font-size: 14px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   color: var(--ink);
   background: #fff;
   cursor: pointer;
@@ -158,7 +158,7 @@
   color: var(--ink-soft);
   cursor: pointer;
   transition: all 0.15s ease;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   white-space: nowrap;
 }
 
@@ -188,7 +188,7 @@
   border: 1.5px solid var(--border);
   border-radius: 9px;
   font-size: 13px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   color: var(--ink);
   background: #fff;
   width: 160px;
@@ -217,7 +217,7 @@
   padding: 4px 8px;
   border-radius: 6px;
   transition: background 0.12s;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   font-weight: 600;
   text-decoration: underline;
 }
@@ -346,7 +346,7 @@
   color: var(--ink);
   margin: 0;
   line-height: 1.35;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
 }
 
 /* Description */
@@ -406,7 +406,7 @@
   padding: 9px 18px;
   font-size: 13px;
   font-weight: 600;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   cursor: pointer;
   transition: background 0.15s ease;
   white-space: nowrap;
@@ -432,7 +432,7 @@
   padding: 8px 16px;
   font-size: 13px;
   font-weight: 600;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
   white-space: nowrap;
@@ -453,7 +453,7 @@
   padding: 9px 18px;
   font-size: 13px;
   font-weight: 600;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   cursor: default;
   white-space: nowrap;
 }
@@ -603,7 +603,7 @@
   font-size: 18px;
   font-weight: 700;
   color: var(--ink);
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
 }
 
 .wf-modal-close {
@@ -677,7 +677,7 @@
   border: 1.5px solid var(--border);
   border-radius: 9px;
   font-size: 14px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   color: var(--ink);
   background: #fff;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -696,7 +696,7 @@
   border: 1.5px solid var(--border);
   border-radius: 9px;
   font-size: 13px;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   color: var(--ink);
   background: #fff;
   resize: vertical;
@@ -760,7 +760,7 @@
   font-weight: 600;
   cursor: pointer;
   padding: 0;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   transition: opacity 0.12s;
 }
 
@@ -807,7 +807,7 @@
   font-weight: 700;
   color: var(--ink);
   margin: 0;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   line-height: 1.25;
 }
 
@@ -924,7 +924,7 @@
   font-weight: 700;
   color: var(--ink);
   margin: 0 0 6px;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
 }
 
 .wf-app-meta {
@@ -978,9 +978,18 @@
 @media (max-width: 640px) {
   .wf-grid { grid-template-columns: 1fr; }
   .wf-skeleton-grid { grid-template-columns: 1fr; }
-  .wjd-body { padding: 20px; }
+  .wf-filters-bar,
+  .wf-search-wrap,
+  .wf-filter-select { min-width: 0; width: 100%; }
+  .wjd-body { padding: 18px; }
   .wjd-meta-grid { grid-template-columns: 1fr 1fr; }
+  .wf-modal { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .wf-modal-footer { flex-direction: column-reverse; }
   .wf-modal-footer .wf-btn-primary,
   .wf-modal-footer .wf-btn-secondary { width: 100%; justify-content: center; }
+  .wf-toast { left: 12px; right: 12px; bottom: 16px; max-width: none; }
+}
+
+@media (max-width: 420px) {
+  .wjd-meta-grid { grid-template-columns: 1fr; }
 }

@@ -5,6 +5,7 @@
  * In PREVIEW_MODE, simulates submission without calling the backend.
  */
 import { useState, useEffect, useRef } from 'react';
+import AppIcon from '../../components/common/AppIcon.jsx';
 import api from '../../utils/api.js';
 
 const PREVIEW_MODE =
@@ -88,7 +89,12 @@ export default function ApplyModal({ job, onClose, onSuccess }) {
               <div className="wf-modal-job-meta">
                 <span>{job.category}</span>
                 <span>Budget: {fmtBudget(job.budget)}</span>
-                {job.location && <span>📍 {job.location}</span>}
+                {job.location && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <AppIcon name="location" size={12} />
+                    <span>{job.location}</span>
+                  </span>
+                )}
               </div>
             </div>
 

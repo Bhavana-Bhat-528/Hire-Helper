@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import './Settings.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Input from '../components/common/Input/Input.jsx';
@@ -403,15 +404,22 @@ export default function Settings({ showToast }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', fontSize: '13px' }}>
           <div style={{ background: 'var(--bg)', padding: '14px', borderRadius: '8px' }}>
             <span style={{ color: 'var(--ink-soft)', display: 'block', marginBottom: '4px' }}>Platform Role</span>
-            <strong style={{ color: 'var(--teal-dark)', fontFamily: 'IBM Plex Mono' }}>
+            <strong style={{ color: 'var(--teal-dark)', fontFamily: 'var(--font-primary)' }}>
               {user?.role === 'business' ? 'Service Requester (Business)' : user?.role || 'User'}
             </strong>
           </div>
 
           <div style={{ background: 'var(--bg)', padding: '14px', borderRadius: '8px' }}>
             <span style={{ color: 'var(--ink-soft)', display: 'block', marginBottom: '4px' }}>Identity Verification</span>
-            <strong style={{ color: user?.isVerified ? 'var(--teal)' : 'var(--coral)', fontFamily: 'IBM Plex Mono' }}>
-              {user?.isVerified ? '✓ Verified Account' : 'Pending Verification'}
+            <strong style={{ color: user?.isVerified ? 'var(--teal)' : 'var(--coral)', fontFamily: 'var(--font-primary)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              {user?.isVerified ? (
+                <>
+                  <AppIcon name="verified" size={14} />
+                  <span>Verified Account</span>
+                </>
+              ) : (
+                'Pending Verification'
+              )}
             </strong>
           </div>
         </div>

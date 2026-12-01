@@ -11,6 +11,10 @@ import {
   getActiveDeadlineThreshold,
   isTaskExpired,
 } from '../utils/taskExpiry.js';
+import {
+  calculateFreeSlots,
+  DEFAULT_WORKER_AVAILABILITY,
+} from '../utils/workerSchedule.js';
 
 function dateKeyInTimeZone(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -137,6 +141,7 @@ export const getWorkerDashboard = async (req, res) => {
 
     const unscheduledJobs = await Task.find({
       assignedTo: workerId,
+      deadline: { $gt: now },
       $and: [
         {
           $or: [
@@ -166,8 +171,17 @@ export const getWorkerDashboard = async (req, res) => {
       isOverdue: job.status !== 'Completed' && isTaskExpired(job, now),
     }));
 
-    const availabilityConfigured = false;
-    const freeSlots = null;
+    const availability = worker.workerProfile?.availability?.length
+      ? worker.workerProfile.availability
+      : DEFAULT_WORKER_AVAILABILITY;
+    const availabilityConfigured = availability.length === 7;
+    const freeSlots = calculateFreeSlots(
+      todayKey,
+      7,
+      availability,
+      weeklyTasks,
+      timeZone,
+    ).reduce((total, day) => total + day.count, 0);
 
     return res.json({
       success: true,
@@ -347,6 +361,28 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
     }
   }
 
+  const agreedCost =
+    request.proposedPrice !== undefined && request.proposedPrice !== null
+      ? request.proposedPrice
+      : task.budget;
+
+  const serviceTimeStr =
+    task.serviceTime ||
+    (task.deadline
+      ? new Date(task.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : '');
+
+  const termsSnapshot = {
+    title: task.title,
+    description: task.description,
+    category: task.category,
+    agreedCost: Number(agreedCost),
+    location: task.location || '',
+    serviceDate: task.deadline,
+    serviceTime: serviceTimeStr,
+    snapshotAt: now,
+  };
+
   const assignTaskQuery = Task.findOneAndUpdate(
     {
       _id: task._id,
@@ -354,7 +390,14 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
       assignedTo: null,
       deadline: { $gte: getActiveDeadlineThreshold(now) },
     },
-    { $set: { assignedTo: worker, status: 'Assigned', 'verification.stage': 'NOT_STARTED' } },
+    {
+      $set: {
+        assignedTo: worker,
+        status: 'Assigned',
+        agreedTerms: termsSnapshot,
+        'verification.stage': 'NOT_STARTED',
+      },
+    },
     { new: true }
   );
   if (session) assignTaskQuery.session(session);
@@ -372,7 +415,14 @@ async function acceptDirectInvitation({ requestId, worker, workerName, session }
         requestType: 'direct_invitation',
         status: 'pending',
       },
-      { $set: { status: 'accepted', respondedAt: now, responseMessage: '' } },
+      {
+        $set: {
+          status: 'accepted',
+          respondedAt: now,
+          responseMessage: '',
+          agreedTerms: termsSnapshot,
+        },
+      },
       { new: true }
     );
     if (session) respondQuery.session(session);
@@ -800,7 +850,7 @@ export const getPublicJobs = async (req, res) => {
       limit = 12,
     } = req.query;
 
-    const safePage  = Math.max(1, parseInt(page)  || 1);
+    const safePage = Math.max(1, parseInt(page) || 1);
     const safeLimit = Math.min(50, Math.max(1, parseInt(limit) || 12));
     const skip = (safePage - 1) * safeLimit;
 
@@ -842,18 +892,18 @@ export const getPublicJobs = async (req, res) => {
     if (typeof search === 'string' && search.trim()) {
       const q = escapeRegex(search.trim().slice(0, 100));
       filter.$or = [
-        { title:       { $regex: q, $options: 'i' } },
+        { title: { $regex: q, $options: 'i' } },
         { description: { $regex: q, $options: 'i' } },
-        { category:    { $regex: q, $options: 'i' } },
-        { location:    { $regex: q, $options: 'i' } },
+        { category: { $regex: q, $options: 'i' } },
+        { location: { $regex: q, $options: 'i' } },
       ];
     }
 
     const sortMap = {
-      newest:        { createdAt: -1 },
-      oldest:        { createdAt:  1 },
-      budget_high:   { budget: -1 },
-      budget_low:    { budget:  1 },
+      newest: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      budget_high: { budget: -1 },
+      budget_low: { budget: 1 },
       deadline_soon: { deadline: 1 },
     };
     const sortObj = sortMap[sort] || sortMap.newest;
@@ -955,8 +1005,8 @@ export const getJobById = async (req, res) => {
         isExpired: expired,
         isOverdue: isAssignedToMe && task.status !== 'Completed' && task.status !== 'Closed' && expired,
         myApplicationStatus: myApp?.status || null,
-        myProposedPrice:     myApp?.proposedPrice || null,
-        myAppliedAt:         myApp?.createdAt || null,
+        myProposedPrice: myApp?.proposedPrice || null,
+        myAppliedAt: myApp?.createdAt || null,
       },
     });
   } catch (error) {

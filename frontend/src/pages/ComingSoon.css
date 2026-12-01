@@ -22,7 +22,7 @@
 }
 
 .coming-soon-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 28px;
   font-weight: 700;
   color: var(--ink);
@@ -43,7 +43,7 @@
   color: var(--ink);
   font-size: 12px;
   font-weight: 600;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 6px 14px;

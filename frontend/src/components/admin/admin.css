@@ -25,7 +25,7 @@
     font-size: 16px;
     font-weight: 600;
     color: var(--ink);
-    font-family: 'Fraunces', serif;
+    font-family: var(--font-primary);
 }
 
 .ad-card-title svg {
@@ -40,7 +40,7 @@
     border: none;
     padding: 0;
     color: var(--teal);
-    font: 600 12px 'Work Sans', sans-serif;
+    font: 600 12px var(--font-primary);
     cursor: pointer;
 }
 
@@ -107,6 +107,8 @@
 
 .ad-segmented {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     gap: 4px;
     padding: 4px;
     border-radius: 24px;
@@ -122,7 +124,7 @@
     background: transparent;
     border-radius: 20px;
     padding: 7px 16px;
-    font: 600 13px 'Work Sans', sans-serif;
+    font: 600 13px var(--font-primary);
     color: var(--ink-soft);
     cursor: pointer;
 }
@@ -149,7 +151,7 @@
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
     padding: 10px 0;
-    font: 500 13px 'Work Sans', sans-serif;
+    font: 500 13px var(--font-primary);
     color: var(--ink-soft);
     cursor: pointer;
 }
@@ -165,7 +167,7 @@
 }
 
 .ad-tab-count {
-    font: 11px 'IBM Plex Mono', monospace;
+    font: 11px var(--font-primary);
     color: var(--ink-soft);
     background: var(--bg);
     border-radius: 10px;
@@ -209,7 +211,7 @@ button.ad-kpi:hover {
 
 .ad-kpi-value {
     margin: 6px 0 0;
-    font: 600 30px 'Fraunces', serif;
+    font: 600 30px var(--font-primary);
     color: var(--ink);
 }
 
@@ -243,7 +245,7 @@ button.ad-kpi:hover {
 }
 
 .ad-delta {
-    font: 600 11px 'IBM Plex Mono', monospace;
+    font: 600 11px var(--font-primary);
     padding: 2px 8px;
     border-radius: 10px;
 }
@@ -294,7 +296,7 @@ button.ad-kpi:hover {
 }
 
 .ad-axis-text {
-    font: 10px 'IBM Plex Mono', monospace;
+    font: 10px var(--font-primary);
     fill: var(--ink-soft);
 }
 
@@ -372,7 +374,7 @@ button.ad-kpi:hover {
     border: none;
     border-bottom: 1px solid var(--line);
     background: none;
-    font: 13px 'Work Sans', sans-serif;
+    font: 13px var(--font-primary);
     color: var(--ink);
     cursor: pointer;
     text-align: left;
@@ -390,7 +392,7 @@ button.ad-kpi:hover {
 
 .ad-donut-legend b {
     margin-left: auto;
-    font: 500 12px 'IBM Plex Mono', monospace;
+    font: 500 12px var(--font-primary);
     color: var(--ink-soft);
 }
 
@@ -409,7 +411,7 @@ button.ad-kpi:hover {
 }
 
 .ad-bar-row-top b {
-    font: 500 12px 'IBM Plex Mono', monospace;
+    font: 500 12px var(--font-primary);
     color: var(--ink-soft);
 }
 
@@ -486,7 +488,7 @@ button.ad-kpi:hover {
 }
 
 .ad-count {
-    font: 600 12px 'IBM Plex Mono', monospace;
+    font: 600 12px var(--font-primary);
     padding: 3px 9px;
     border-radius: 10px;
     background: var(--coral-soft);
@@ -501,7 +503,7 @@ button.ad-kpi:hover {
 /* -- Pills and dots ----------------------------------------------------- */
 .ad-pill {
     display: inline-block;
-    font: 10px 'IBM Plex Mono', monospace;
+    font: 10px var(--font-primary);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 4px 10px;
@@ -546,6 +548,8 @@ button.ad-kpi:hover {
 /* -- Tables ------------------------------------------------------------- */
 .ad-table-wrap {
     overflow-x: auto;
+    max-inline-size: 100%;
+    -webkit-overflow-scrolling: touch;
 }
 
 .ad-table {
@@ -557,7 +561,7 @@ button.ad-kpi:hover {
 .ad-table th {
     text-align: left;
     padding: 0 12px 10px;
-    font: 500 11px 'IBM Plex Mono', monospace;
+    font: 500 11px var(--font-primary);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--ink-soft);
@@ -614,7 +618,7 @@ button.ad-kpi:hover {
 }
 
 .ad-mono {
-    font: 12px 'IBM Plex Mono', monospace;
+    font: 12px var(--font-primary);
     white-space: nowrap;
 }
 
@@ -631,7 +635,7 @@ button.ad-kpi:hover {
     border-radius: 7px;
     border: 1px solid var(--line);
     background: #fff;
-    font: 600 12px 'Work Sans', sans-serif;
+    font: 600 12px var(--font-primary);
     color: var(--ink);
     cursor: pointer;
 }
@@ -708,7 +712,7 @@ button.ad-kpi:hover {
     border: 1px solid var(--line);
     border-radius: 7px;
     background: #fff;
-    font: 600 12px 'Work Sans', sans-serif;
+    font: 600 12px var(--font-primary);
     color: var(--ink);
     cursor: pointer;
 }
@@ -790,13 +794,13 @@ button.ad-kpi:hover {
 
 .ad-stat-grid small {
     display: block;
-    font: 10px 'IBM Plex Mono', monospace;
+    font: 10px var(--font-primary);
     text-transform: uppercase;
     color: var(--ink-soft);
 }
 
 .ad-stat-grid b {
-    font: 600 20px 'Fraunces', serif;
+    font: 600 20px var(--font-primary);
 }
 
 .ad-drawer-note {
@@ -816,7 +820,7 @@ button.ad-kpi:hover {
 
 .ad-subtitle {
     margin: 18px 0 8px;
-    font: 500 11px 'IBM Plex Mono', monospace;
+    font: 500 11px var(--font-primary);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--ink-soft);
@@ -860,7 +864,7 @@ button.ad-kpi:hover {
 }
 
 .ad-counter {
-    font: 11px 'IBM Plex Mono', monospace;
+    font: 11px var(--font-primary);
     color: var(--ink-soft);
 }
 
@@ -901,7 +905,7 @@ button.ad-kpi:hover {
 .ad-preview-item small {
     display: block;
     margin-top: 4px;
-    font: 11px 'IBM Plex Mono', monospace;
+    font: 11px var(--font-primary);
     color: var(--ink-soft);
 }
 
@@ -1096,7 +1100,7 @@ button.ad-kpi:hover {
     padding: 10px 22px;
     background: var(--teal);
     color: #fff;
-    font: 600 14px 'Work Sans', sans-serif;
+    font: 600 14px var(--font-primary);
     cursor: pointer;
 }
 
@@ -1155,7 +1159,8 @@ button.ad-kpi:hover {
 
     .ad-kpis,
     .ad-kpis.three,
-    .ad-skel-row {
+    .ad-skel-row,
+    .ad-form-grid {
         grid-template-columns: 1fr;
     }
 
@@ -1163,7 +1168,24 @@ button.ad-kpi:hover {
         flex-direction: column;
     }
 
-    .ad-search-field {
+    .ad-search-field,
+    .ad-toolbar-group {
         width: 100%;
+    }
+
+    .ad-toolbar select,
+    .ad-field select {
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+
+    .ad-card {
+        padding: 16px;
+    }
+
+    .ad-modal-card,
+    .ad-dialog {
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
     }
 }

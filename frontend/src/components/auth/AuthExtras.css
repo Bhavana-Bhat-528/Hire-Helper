@@ -27,7 +27,7 @@
     border: 0;   
     background: none;   
     cursor: pointer;   
-    font: 600 13px 'Work Sans', sans-serif; }
+    font: 600 13px var(--font-primary); }
 
 .auth-link-btn:disabled {   
     color: var(--ink-soft);   
@@ -88,6 +88,10 @@
     
 @media (max-width: 480px) {
   .role-choice { grid-template-columns: 1fr; }
+  .otp-input {
+    letter-spacing: 0.3em;
+    font-size: 18px !important;
+  }
 }
 
 /* show/hide password eye */ 

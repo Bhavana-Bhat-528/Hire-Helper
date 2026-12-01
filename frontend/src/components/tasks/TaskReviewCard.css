@@ -11,7 +11,7 @@
 
 .trc-eyebrow {
   display: inline-block;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -68,7 +68,7 @@
 
 .trc-rating-label {
   margin-left: 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
   font-size: 13px;
   font-weight: 600;
   color: var(--teal-dark, #0A413D);

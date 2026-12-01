@@ -3,6 +3,7 @@ import {
   createTask,
   getMyTasks,
   getTaskById,
+  updateTask,
   updateTaskStatus,
   requestProviderForTask,
   acceptTaskApplication,
@@ -20,6 +21,8 @@ router.use(authMiddleware, authorizeRoles('business'));
 router.post('/', uploadSingleImage, createTask);
 router.get('/my', getMyTasks);
 router.get('/:id', getTaskById);
+router.put('/:id', updateTask);
+router.patch('/:id', updateTask);
 router.patch('/:id/status', updateTaskStatus);
 router.post('/:id/complete-review', submitReviewAndComplete);
 router.post('/:id/reopen', reopenTask);

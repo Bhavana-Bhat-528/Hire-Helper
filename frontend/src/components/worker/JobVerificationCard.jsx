@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import AppIcon from '../common/AppIcon.jsx';
 import api from '../../utils/api.js';
 import './JobVerificationCard.css';
 
@@ -225,7 +226,7 @@ export default function JobVerificationCard({ job, onUpdated }) {
 
       {job.verification?.startVerifiedAt && stage !== 'COMPLETED' && (
         <div className="jvc-verified-pill">
-          ✓ Start Verified ({new Date(job.verification.startVerifiedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+          <AppIcon name="check" size={12} /> Start Verified ({new Date(job.verification.startVerifiedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
         </div>
       )}
 
@@ -337,7 +338,7 @@ export default function JobVerificationCard({ job, onUpdated }) {
 
       {stage === 'COMPLETED' && (
         <div className="jvc-status-note jvc-note-completed">
-          ✓ Job officially completed and closed.
+          <AppIcon name="verified" size={14} /> Job officially completed and closed.
         </div>
       )}
     </article>

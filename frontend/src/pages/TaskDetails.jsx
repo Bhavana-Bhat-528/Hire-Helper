@@ -1,12 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import './TaskDetails.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
+import Input from '../components/common/Input/Input.jsx';
 import TaskReviewCard from '../components/tasks/TaskReviewCard.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
+import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
 export default function TaskDetails({ taskId, showToast, onNavigate, onViewProviderProfile }) {
   const [task, setTask] = useState(null);
@@ -15,6 +18,108 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
   const [actionInProgress, setActionInProgress] = useState(null);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null); // { type: 'accept'|'reject'|'cancel'|'reopen', application }
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    title: '',
+    description: '',
+    category: 'Cleaning',
+    budget: '',
+    deadline: '',
+    location: '',
+    serviceTime: '',
+  });
+  const [editErrors, setEditErrors] = useState({});
+  const [editServerError, setEditServerError] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const handleOpenEditModal = () => {
+    if (!task) return;
+    let deadlineStr = '';
+    if (task.deadline) {
+      try {
+        const d = new Date(task.deadline);
+        const pad = (n) => String(n).padStart(2, '0');
+        deadlineStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      } catch (e) {
+        deadlineStr = '';
+      }
+    }
+    setEditFormData({
+      title: task.title || '',
+      description: task.description || '',
+      category: task.category || 'Other',
+      budget: task.budget !== undefined ? task.budget : '',
+      deadline: deadlineStr,
+      location: task.location || '',
+      serviceTime: task.serviceTime || '',
+    });
+    setEditErrors({});
+    setEditServerError(null);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    setEditServerError(null);
+
+    const errors = {};
+    if (!editFormData.title?.trim()) {
+      errors.title = 'Title cannot be empty';
+    }
+    if (!editFormData.description?.trim()) {
+      errors.description = 'Description cannot be empty';
+    }
+    if (
+      editFormData.budget === '' ||
+      editFormData.budget === null ||
+      isNaN(Number(editFormData.budget)) ||
+      Number(editFormData.budget) < 0
+    ) {
+      errors.budget = 'Please enter a valid budget in ₹ INR (non-negative)';
+    }
+    if (!editFormData.deadline) {
+      errors.deadline = 'Preferred completion deadline is required';
+    } else {
+      const d = new Date(editFormData.deadline);
+      if (isNaN(d.getTime()) || d.getTime() <= Date.now()) {
+        errors.deadline = 'Deadline must be a future date and time';
+      }
+    }
+    if (!editFormData.location?.trim()) {
+      errors.location = 'Service location is required';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setEditErrors(errors);
+      return;
+    }
+
+    try {
+      setSavingEdit(true);
+      const payload = {
+        title: editFormData.title.trim(),
+        description: editFormData.description.trim(),
+        category: editFormData.category,
+        budget: Number(editFormData.budget),
+        deadline: new Date(editFormData.deadline).toISOString(),
+        location: editFormData.location.trim(),
+        serviceTime: (editFormData.serviceTime || '').trim(),
+      };
+
+      const updateMethod = api.put ? api.put : api.patch;
+      const res = await updateMethod(`/tasks/${taskId}`, payload);
+      if (res && res.task) {
+        if (showToast) showToast('Task updated successfully!');
+        setTask(res.task);
+        setIsEditModalOpen(false);
+      }
+    } catch (err) {
+      console.error('Task update error:', err);
+      setEditServerError(err.message || 'Failed to update task.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const loadTask = useCallback(async ({ silent = false } = {}) => {
     if (!taskId) return;
@@ -150,7 +255,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
       {/* Top Navigation */}
       <div className="task-details-top-nav">
         <button className="back-nav-btn" onClick={() => onNavigate('my-requests')}>
-          &larr; Back to My Requests
+          <AppIcon name="arrowLeft" size={14} />
+          <span>Back to My Requests</span>
         </button>
       </div>
 
@@ -160,15 +266,22 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
           <div className="task-hero-title-area">
             <div className="task-title-row">
               <h2>{task.title}</h2>
-              <span className="task-category-pill">🏷️ {task.category}</span>
+              <span className="task-category-pill">
+                <CategoryIcon category={task.category} size={13} />
+                <span>{task.category}</span>
+              </span>
             </div>
             <div className="task-hero-meta">
               <span className="task-meta-item">
-                📅 Posted {new Date(task.createdAt).toLocaleDateString()} at{' '}
-                {new Date(task.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                <AppIcon name="calendar" size={13} />
+                <span>
+                  Posted {new Date(task.createdAt).toLocaleDateString()} at{' '}
+                  {new Date(task.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
               </span>
               <span className="task-meta-item">
-                📍 <strong>{task.location || 'Local / On site'}</strong>
+                <AppIcon name="location" size={13} />
+                <strong>{task.location || 'Local / On site'}</strong>
               </span>
             </div>
           </div>
@@ -177,14 +290,38 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             <Badge status={task.status} />
 
             {task.status === 'Open' && (
-              <Button
-                variant="danger-outline"
-                size="sm"
-                disabled={Boolean(actionInProgress)}
-                onClick={() => setConfirmModal({ type: 'cancel' })}
-              >
-                Cancel Request
-              </Button>
+              <>
+                {task.isEditable ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenEditModal}
+                    disabled={Boolean(actionInProgress)}
+                  >
+                    <AppIcon name="edit" size={13} />
+                    <span>Edit Task</span>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    title={task.editRestrictionReason || 'Editing is restricted'}
+                  >
+                    <AppIcon name="lock" size={13} />
+                    <span>Edit Locked</span>
+                  </Button>
+                )}
+
+                <Button
+                  variant="danger-outline"
+                  size="sm"
+                  disabled={Boolean(actionInProgress)}
+                  onClick={() => setConfirmModal({ type: 'cancel' })}
+                >
+                  Cancel Request
+                </Button>
+              </>
             )}
 
             {task.status === 'Closed' && (
@@ -194,11 +331,22 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 disabled={Boolean(actionInProgress)}
                 onClick={() => setConfirmModal({ type: 'reopen' })}
               >
-                {actionInProgress === 'reopen' ? 'Reopening...' : '🔄 Reopen Task'}
+                <AppIcon name="reopen" size={13} />
+                <span>{actionInProgress === 'reopen' ? 'Reopening...' : 'Reopen Task'}</span>
               </Button>
             )}
           </div>
         </div>
+
+        {/* Edit Restriction Explanation Banner */}
+        {!task.isEditable && task.editRestrictionReason && task.status === 'Open' && (
+          <div className="task-restriction-banner">
+            <AppIcon name="info" size={15} className="restriction-banner-icon" />
+            <div className="restriction-banner-text">
+              <strong>Task Editing Unavailable:</strong> {task.editRestrictionReason}
+            </div>
+          </div>
+        )}
 
         {/* Key Metrics Grid */}
         <div className="task-key-details-grid">
@@ -248,7 +396,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
             >
               <img src={task.imageUrl} alt={task.title} className="task-details-photo-img" />
               <div className="task-details-photo-overlay">
-                <span>🔍 Click to expand photo</span>
+                <AppIcon name="zoomIn" size={14} />
+                <span>Click to expand photo</span>
               </div>
             </div>
           </div>
@@ -278,11 +427,12 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   Assigned Provider: {task.assignedTo.name}
                 </div>
                 <div className="assigned-provider-sub">
-                  ✓ Confirmed and assigned to perform this work.
+                  <AppIcon name="verified" size={13} />
+                  <span>Confirmed and assigned to perform this work.</span>
                 </div>
                 <div className="assigned-provider-contacts">
-                  <span>📞 {task.assignedTo.phone || 'Phone verified'}</span>
-                  <span>✉️ {task.assignedTo.email}</span>
+                  <span><AppIcon name="phone" size={12} /> {task.assignedTo.phone || 'Phone verified'}</span>
+                  <span><AppIcon name="email" size={12} /> {task.assignedTo.email}</span>
                 </div>
               </div>
             </div>
@@ -298,6 +448,46 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 </Button>
               )}
               <Badge status="accepted" />
+            </div>
+          </div>
+        )}
+
+        {/* Agreed Contract Terms Spotlight */}
+        {task.assignedTo && (
+          <div className="agreed-terms-spotlight">
+            <div className="agreed-terms-header">
+              <AppIcon name="lock" size={16} className="terms-lock-icon" />
+              <div>
+                <strong className="terms-heading">Agreed Contract Terms</strong>
+                <span className="terms-subheading">
+                  Binding agreement established upon provider assignment. Details cannot be modified.
+                </span>
+              </div>
+            </div>
+            <div className="agreed-terms-grid">
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Agreed Cost</span>
+                <span className="agreed-term-value highlight">{formatINR(task.agreedTerms?.agreedCost ?? task.budget)}</span>
+              </div>
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Service Location</span>
+                <span className="agreed-term-value">{task.agreedTerms?.location || task.location || 'Local / On site'}</span>
+              </div>
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Service Date</span>
+                <span className="agreed-term-value">
+                  {new Date(task.agreedTerms?.serviceDate || task.deadline).toLocaleDateString()}
+                </span>
+              </div>
+              <div className="agreed-term-item">
+                <span className="agreed-term-label">Service Time</span>
+                <span className="agreed-term-value">
+                  {task.agreedTerms?.serviceTime ||
+                    (task.deadline
+                      ? new Date(task.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      : 'Agreed time')}
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -322,7 +512,17 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                 >
                   <div className="interaction-card-header">
                     <span className={`interaction-direction-pill ${isIncoming ? 'incoming' : 'outgoing'}`}>
-                      {isIncoming ? '📥 Incoming Application from Provider' : '📤 Outgoing Request to Provider'}
+                      {isIncoming ? (
+                        <>
+                          <AppIcon name="incoming" size={12} />
+                          <span>Incoming Application from Provider</span>
+                        </>
+                      ) : (
+                        <>
+                          <AppIcon name="outgoing" size={12} />
+                          <span>Outgoing Request to Provider</span>
+                        </>
+                      )}
                     </span>
                     <Badge status={app.status} />
                   </div>
@@ -404,7 +604,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                           disabled={Boolean(actionInProgress)}
                           onClick={() => setConfirmModal({ type: 'accept', application: app })}
                         >
-                          {isProcessingThis ? 'Processing...' : '✓ Accept Application'}
+                          <AppIcon name="check" size={13} />
+                          <span>{isProcessingThis ? 'Processing...' : 'Accept Application'}</span>
                         </Button>
                       </>
                     )}
@@ -483,6 +684,17 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
         <div className="task-bottom-actions-group">
           {task.status === 'Open' && (
             <>
+              {task.isEditable && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleOpenEditModal}
+                  disabled={Boolean(actionInProgress)}
+                >
+                  <AppIcon name="edit" size={13} />
+                  <span>Edit Task Details</span>
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -508,7 +720,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               disabled={Boolean(actionInProgress)}
               onClick={() => setConfirmModal({ type: 'complete' })}
             >
-              ✓ Mark Task Completed
+              <AppIcon name="check" size={13} />
+              <span>Mark Task Completed</span>
             </Button>
           )}
 
@@ -519,7 +732,8 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               disabled={Boolean(actionInProgress)}
               onClick={() => setConfirmModal({ type: 'reopen' })}
             >
-              {actionInProgress === 'reopen' ? 'Reopening...' : '🔄 Reopen Task'}
+              <AppIcon name="reopen" size={13} />
+              <span>{actionInProgress === 'reopen' ? 'Reopening...' : 'Reopen Task'}</span>
             </Button>
           )}
         </div>
@@ -534,9 +748,142 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
               onClick={() => setSelectedPhoto(null)}
               aria-label="Close"
             >
-              ✕
+              <AppIcon name="close" size={15} />
             </button>
             <img src={selectedPhoto} alt="Task View" className="lightbox-full-img" />
+          </div>
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {isEditModalOpen && (
+        <div
+          className="photo-lightbox-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingEdit) setIsEditModalOpen(false);
+          }}
+        >
+          <div className="edit-task-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="edit-task-modal-header">
+              <div>
+                <h3>Edit Task Details</h3>
+                <p className="edit-modal-sub">
+                  Update deadline, location, time, or expected cost for this service request.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="edit-modal-close"
+                disabled={savingEdit}
+                onClick={() => setIsEditModalOpen(false)}
+                aria-label="Close modal"
+              >
+                <AppIcon name="close" size={16} />
+              </button>
+            </div>
+
+            {editServerError && (
+              <div className="edit-task-error-alert">
+                <AppIcon name="warning" size={14} />
+                <span>{editServerError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEdit} className="edit-task-form">
+              <Input
+                label="Task Title *"
+                type="text"
+                value={editFormData.title}
+                onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })}
+                error={editErrors.title}
+                required
+              />
+
+              <div className="edit-form-row">
+                <Input
+                  as="select"
+                  label="Service Category *"
+                  value={editFormData.category}
+                  onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
+                >
+                  {['Plumbing', 'Electrical', 'Cleaning', 'Tutoring', 'Delivery', 'Design', 'Other'].map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </Input>
+
+                <Input
+                  label="Expected Budget (₹ INR) *"
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={editFormData.budget}
+                  onChange={(e) => setEditFormData({ ...editFormData, budget: e.target.value })}
+                  error={editErrors.budget}
+                  required
+                />
+              </div>
+
+              <div className="edit-form-row">
+                <Input
+                  label="Preferred Deadline / Date & Time *"
+                  type="datetime-local"
+                  value={editFormData.deadline}
+                  onChange={(e) => setEditFormData({ ...editFormData, deadline: e.target.value })}
+                  error={editErrors.deadline}
+                  helperText="Must be set in the future"
+                  required
+                />
+
+                <Input
+                  label="Service Location *"
+                  type="text"
+                  placeholder="e.g. 124 Park Ave, Apt 4B"
+                  value={editFormData.location}
+                  onChange={(e) => setEditFormData({ ...editFormData, location: e.target.value })}
+                  error={editErrors.location}
+                  required
+                />
+              </div>
+
+              <Input
+                label="Service Time / Appointment Window (Optional)"
+                type="text"
+                placeholder="e.g. 10:00 AM - 12:00 PM or Morning"
+                value={editFormData.serviceTime}
+                onChange={(e) => setEditFormData({ ...editFormData, serviceTime: e.target.value })}
+                helperText="Optional specific time window preference (defaults to deadline time)"
+              />
+
+              <Input
+                as="textarea"
+                rows={4}
+                label="Work Description *"
+                value={editFormData.description}
+                onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+                error={editErrors.description}
+                required
+              />
+
+              <div className="edit-modal-actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={savingEdit}
+                  onClick={() => setIsEditModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="accent"
+                  size="sm"
+                  disabled={savingEdit}
+                >
+                  {savingEdit ? 'Saving Changes...' : 'Save Changes'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -569,18 +916,19 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--teal)',
                     }}
                   >
-                    🔄
+                    <AppIcon name="reopen" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Reopen Closed Task?</h3>
                 </div>
                 <p style={{ fontSize: '14px', color: 'var(--ink-soft)', lineHeight: '1.5', margin: '0 0 16px' }}>
                   Are you sure you want to reopen <strong>"{task.title}"</strong>?
                   <br /><br />
-                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)' }}>
-                    ℹ️ The task status will be set back to "Open" and it will become eligible for further provider interactions. Existing request history will be preserved.
+                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <AppIcon name="info" size={13} />
+                    <span>The task status will be set back to "Open" and it will become eligible for further provider interactions. Existing request history will be preserved.</span>
                   </span>
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -607,10 +955,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--coral)',
                     }}
                   >
-                    ⚠️
+                    <AppIcon name="warning" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Cancel Service Request?</h3>
                 </div>
@@ -643,10 +991,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--teal)',
                     }}
                   >
-                    🤝
+                    <AppIcon name="handshake" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Accept Provider Application?</h3>
                 </div>
@@ -655,8 +1003,9 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                   <strong>{confirmModal.application.applicant?.name}</strong> to{' '}
                   <em>"{task.title}"</em>?
                   <br /><br />
-                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)' }}>
-                    ℹ️ Accepting this provider will automatically update the task to "In Progress" and decline any other pending applications.
+                  <span style={{ fontSize: '12px', color: 'var(--teal-dark)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <AppIcon name="info" size={13} />
+                    <span>Accepting this provider will automatically update the task to "In Progress" and decline any other pending applications.</span>
                   </span>
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -687,10 +1036,10 @@ export default function TaskDetails({ taskId, showToast, onNavigate, onViewProvi
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '20px',
+                      color: 'var(--coral)',
                     }}
                   >
-                    ⚠️
+                    <AppIcon name="warning" size={18} />
                   </div>
                   <h3 style={{ margin: 0, fontSize: '18px' }}>Decline Provider Application?</h3>
                 </div>

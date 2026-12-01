@@ -9,16 +9,13 @@
 
 /* Page Header */
 .notifications-header-card {
-  padding: 24px 28px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  box-shadow: var(--shadow);
 }
 
 .notifications-title-area {
@@ -45,10 +42,11 @@
   background: var(--coral-soft);
   color: #A8351E;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   padding: 3px 10px;
   border-radius: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .notifications-unread-badge.all-read {
@@ -88,21 +86,22 @@
   padding: 16px 20px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
   position: relative;
 }
 
 .notification-card:hover {
-  box-shadow: 0 4px 18px rgba(30, 27, 22, 0.07);
+  border-color: #C7BEB0;
+  background: #FCFBF9;
 }
 
 .notification-card.unread {
-  background: #FCFAF6;
-  border-left: 4px solid var(--teal);
+  background: #FFFFFF;
+  border-left: 3px solid var(--forest);
 }
 
 .notification-card.read {
@@ -185,7 +184,8 @@
 .notif-timestamp-row {
   font-size: 11px;
   color: var(--ink-soft);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-primary);
+  font-variant-numeric: tabular-nums;
   margin-top: 2px;
 }
 

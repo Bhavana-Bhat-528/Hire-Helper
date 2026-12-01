@@ -84,7 +84,7 @@ export default function AdminActivityLog() {
         {data.logs.length === 0 ? (
           <EmptyState icon="pulse" text="No admin actions match these filters." />
         ) : (
-          <div className="ad-table-wrap">
+          <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Activity log table">
             <table className="ad-table">
               <thead>
                 <tr>

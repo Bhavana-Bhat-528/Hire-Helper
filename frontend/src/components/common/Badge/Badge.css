@@ -1,57 +1,59 @@
-.badge { 
-    display: inline-block; 
-    font-family: 'IBM Plex Mono', monospace; 
-    font-size: 10px; 
-    text-transform: uppercase; 
-    letter-spacing: .05em; 
-    padding: 4px 10px; 
-    border-radius: 20px; 
-} 
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
 
-/* Request.status */ 
+/* Request.status */
 .badge-pending {
-     background: var(--marigold-soft);
-     color: #8A5A0A; 
-} 
+  background: var(--terracotta-soft);
+  color: #8E501E;
+}
 
-.badge-accepted { 
-    background: var(--teal-soft);
-    color: var(--teal-dark); 
+.badge-accepted {
+  background: var(--sage);
+  color: var(--forest);
 }
 
 .badge-rejected {
-     background: var(--coral-soft); 
-     color: #A8351E; 
-} 
+  background: var(--coral-soft);
+  color: #9E3425;
+}
 
-/* Task.status */ 
-.badge-open { 
-    background: var(--teal-soft); 
-    color: var(--teal-dark); 
-} 
+/* Task.status */
+.badge-open {
+  background: var(--sage);
+  color: var(--forest);
+}
 
 .badge-progress {
-     background: var(--marigold-soft); 
-     color: #8A5A0A; 
-} 
+  background: var(--terracotta-soft);
+  color: #8E501E;
+}
 
 .badge-completed {
-     background: var(--teal); 
-     color: #fff; 
-} 
+  background: var(--forest);
+  color: #FFFFFF;
+}
 
 .badge-closed {
-     background: #E0DACB; 
-     color: var(--ink-soft);
- } 
-
+  background: #ECE7DC;
+  color: var(--ink-soft);
+}
 
 .badge-assigned {
-    background: #E0F2FE;
-    color: #075985;
+  background: #E4EEF2;
+  color: #1F4E5F;
 }
 
 .badge-review {
-    background: #FEF3C7;
-    color: #92400E;
+  background: #FBF1DB;
+  color: #855A14;
 }

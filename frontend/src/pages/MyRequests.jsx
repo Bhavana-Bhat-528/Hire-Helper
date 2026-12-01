@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import './MyRequests.css';
-import Card from '../components/common/Card/Card.jsx';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
+import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
 const STATUS_FILTERS = ['Open', 'Assigned', 'In Progress', 'Awaiting Review', 'Completed', 'Closed', 'All'];
 
@@ -78,44 +79,44 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
         </div>
 
         <div className="search-input-wrap">
-          <svg className="search-icon icn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          <AppIcon name="search" size={14} className="search-icon" />
           <input
             type="text"
             placeholder="Search your requests..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search requests"
           />
         </div>
       </div>
 
       {/* Main Tasks List */}
       {loading ? (
-        <Card style={{ padding: '40px', textAlign: 'center', color: 'var(--ink-soft)' }}>
-          <p>Loading your requests from server...</p>
-        </Card>
+        <div className="requests-empty-card" style={{ color: 'var(--ink-soft)' }}>
+          <p style={{ margin: 0 }}>Loading your requests...</p>
+        </div>
       ) : error ? (
-        <Card style={{ padding: '36px', textAlign: 'center' }}>
+        <div className="requests-empty-card">
           <p style={{ color: 'var(--coral)', marginBottom: '16px' }}>{error}</p>
           <Button variant="outline" size="sm" onClick={loadTasks}>
             Retry
           </Button>
-        </Card>
+        </div>
       ) : filteredTasks.length === 0 ? (
-        <Card style={{ padding: '60px 24px', textAlign: 'center' }}>
-          <div style={{ fontSize: '48px', marginBottom: '12px' }}>📋</div>
-          <h3 style={{ margin: '0 0 8px', fontSize: '20px' }}>No requests found</h3>
-          <p style={{ color: 'var(--ink-soft)', maxWidth: '440px', margin: '0 auto 24px' }}>
+        <div className="requests-empty-card">
+          <div className="requests-empty-icon">
+            <AppIcon name="requests" size={20} />
+          </div>
+          <h3 style={{ margin: '0 0 6px', fontSize: '18px' }}>No requests found</h3>
+          <p style={{ color: 'var(--ink-soft)', maxWidth: '420px', margin: '0 auto 20px' }}>
             {activeFilter !== 'All'
               ? `You do not have any requests currently marked as "${activeFilter}".`
-              : 'You have not submitted any service requests yet. Post a task and ask skilled providers to help!'}
+              : 'You have not submitted any service requests yet. Post a task to connect with local providers.'}
           </p>
-          <Button variant="accent" onClick={() => onNavigate('submit-request')}>
+          <Button variant="primary" onClick={() => onNavigate('submit-request')}>
             Submit a Request
           </Button>
-        </Card>
+        </div>
       ) : (
         <div className="requests-list">
           {filteredTasks.map((task) => {
@@ -125,7 +126,7 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
             const interactionCount = applicants.length;
 
             return (
-              <Card
+              <div
                 key={taskId}
                 className="compact-task-card"
                 onClick={() => handleCardClick(taskId)}
@@ -141,42 +142,69 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                 <div className="compact-card-header">
                   <div className="compact-title-area">
                     <h3 className="compact-task-title">{task.title}</h3>
-                    <span className="compact-category-tag">🏷️ {task.category}</span>
+                    <span className="compact-category-tag">
+                      <CategoryIcon category={task.category} size={13} />
+                      <span>{task.category}</span>
+                    </span>
                   </div>
-                  <Badge status={task.status} />
+
+                  <div className="compact-header-badges">
+                    {task.status === 'Open' && (
+                      task.isEditable ? (
+                        <span className="editability-badge editable" title="Task details can be edited">
+                          <AppIcon name="edit" size={11} />
+                          <span>Editable</span>
+                        </span>
+                      ) : (
+                        <span
+                          className="editability-badge locked"
+                          title={task.editRestrictionReason || 'Editing locked'}
+                        >
+                          <AppIcon name="lock" size={11} />
+                          <span>Locked</span>
+                        </span>
+                      )
+                    )}
+                    <Badge status={task.status} />
+                  </div>
                 </div>
 
                 <p className="compact-task-desc">
-                  {task.description.length > 140
-                    ? `${task.description.slice(0, 140)}...`
+                  {task.description.length > 150
+                    ? `${task.description.slice(0, 150)}...`
                     : task.description}
                 </p>
 
                 <div className="compact-card-footer">
                   <div className="compact-meta-group">
                     <div className="compact-meta-item">
-                      <span className="compact-meta-label">Budget:</span>
-                      <strong className="compact-meta-budget">{formatINR(task.budget)}</strong>
+                      <span className="compact-meta-budget">{formatINR(task.budget)}</span>
                     </div>
                     <div className="compact-meta-item">
-                      <span className="compact-meta-label">Location:</span>
-                      <strong>{task.location || 'Local / On site'}</strong>
+                      <AppIcon name="location" size={13} />
+                      <span>{task.location || 'Local / On site'}</span>
                     </div>
-                    <div className="compact-meta-item">
-                      <span className="compact-meta-label">Posted:</span>
-                      <span>{new Date(task.createdAt).toLocaleDateString()}</span>
-                    </div>
+                    {task.deadline && (
+                      <div className="compact-meta-item">
+                        <AppIcon name="calendar" size={13} />
+                        <span>Due {new Date(task.deadline).toLocaleDateString()}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="compact-right-group">
                     {task.assignedTo ? (
                       <span className="compact-status-pill assigned">
-                        ✓ Assigned: {task.assignedTo.name}
+                        <AppIcon name="verified" size={13} />
+                        <span>Assigned: {task.assignedTo.name}</span>
                       </span>
                     ) : interactionCount > 0 ? (
                       <span className={`compact-status-pill interactions ${pendingApplicants.length > 0 ? 'has-pending' : ''}`}>
-                        👥 {interactionCount} interaction{interactionCount === 1 ? '' : 's'}
-                        {pendingApplicants.length > 0 ? ` (${pendingApplicants.length} pending)` : ''}
+                        <AppIcon name="providers" size={13} />
+                        <span>
+                          {interactionCount} interaction{interactionCount === 1 ? '' : 's'}
+                          {pendingApplicants.length > 0 ? ` (${pendingApplicants.length} pending)` : ''}
+                        </span>
                       </span>
                     ) : (
                       <span className="compact-status-pill none">
@@ -185,11 +213,12 @@ export default function MyRequests({ onNavigate, onViewTaskDetails }) {
                     )}
 
                     <span className="view-details-arrow" aria-hidden="true">
-                      View Details &rarr;
+                      <span>View details</span>
+                      <AppIcon name="arrowRight" size={13} />
                     </span>
                   </div>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>

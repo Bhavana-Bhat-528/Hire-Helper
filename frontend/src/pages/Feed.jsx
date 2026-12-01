@@ -1,27 +1,28 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Feed.css';
-import Card from '../components/common/Card/Card.jsx';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Badge from '../components/common/Badge/Badge.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
+import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
-const CATEGORIES = [
-  { name: 'Plumbing', icon: '🔧', desc: 'Pipes, leaks & drains' },
-  { name: 'Electrical', icon: '⚡', desc: 'Wiring, fixtures & outlets' },
-  { name: 'Cleaning', icon: '🧹', desc: 'Home & office deep cleaning' },
-  { name: 'Tutoring', icon: '📚', desc: 'Academic & skills coaching' },
-  { name: 'Delivery', icon: '📦', desc: 'Errands & local hauling' },
-  { name: 'Design', icon: '🎨', desc: 'Graphics & visual crafting' },
-  { name: 'Other', icon: '🛠️', desc: 'Handyman & custom tasks' },
-];
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfile }) {
   const { user, stats } = useAuth();
+  const navigate = useNavigate();
   const [activeTasks, setActiveTasks] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -38,17 +39,19 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
 
         if (isMounted) {
           if (tasksRes && tasksRes.tasks) {
-            const active = tasksRes.tasks.filter((t) => t.status === 'Open' || t.status === 'In Progress');
+            const active = tasksRes.tasks.filter(
+              (t) => t.status === 'Open' || t.status === 'Assigned' || t.status === 'In Progress' || t.status === 'Awaiting Review'
+            );
             setActiveTasks(active);
           }
           if (providersRes && providersRes.providers) {
-            setProviders(providersRes.providers.slice(0, 4));
+            setProviders(providersRes.providers.slice(0, 5));
           }
         }
       } catch (err) {
         if (isMounted) {
           console.error('Error loading feed data:', err);
-          setError(err.message || 'Unable to connect to service backend');
+          setError(err.message || 'Unable to load your activity right now.');
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -61,230 +64,250 @@ export default function Feed({ onNavigate, onSelectCategory, onViewProviderProfi
     };
   }, [user]);
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      navigate(`/user/providers?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      onNavigate('providers');
+    }
+  };
+
+  const firstName = user?.name?.split(' ')[0] || 'there';
+
   return (
     <div className="feed-container">
-      {/* Hero Banner */}
-      <section className="feed-hero">
-        <div className="feed-hero-content">
-          <span className="feed-hero-tag">Hire-Helper Community Hub</span>
-          <h2>Hello, {user?.name?.split(' ')[0] || 'Neighbor'}!</h2>
-          <p>
-            Have an everyday task, repair, or project? Discover local service specialists or post a service request to ask available providers to help.
+      {/* Compact Discovery Introduction */}
+      <section className="feed-discovery">
+        <div>
+          <p className="feed-greeting-eyebrow">
+            {getGreeting()}, {firstName}
           </p>
-          <div className="feed-hero-actions">
-            <Button
-              variant="accent"
-              onClick={() => onNavigate('submit-request')}
-            >
-              Post a Service Request
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => onNavigate('providers')}
-              style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.3)' }}
-            >
-              Find Service Providers
-            </Button>
-          </div>
+          <h2 className="feed-discovery-title">What do you need a hand with today?</h2>
         </div>
+
+        <form className="feed-search-form" onSubmit={handleSearchSubmit}>
+          <AppIcon name="search" size={16} className="feed-search-icon" />
+          <input
+            type="text"
+            className="feed-search-input"
+            placeholder="Search for plumbing, cleaning, repairs, or a specialist..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search services or providers"
+          />
+          <Button type="submit" variant="primary" size="sm">
+            Find Help
+          </Button>
+        </form>
       </section>
 
-      {/* User Task Metrics */}
-      <div className="stats-grid">
-        <Card className="stat-card">
-          <div className="stat-icon teal">
-            <svg className="icn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-            </svg>
+      {/* Compact Activity Summary Strip */}
+      <div className="feed-summary-strip">
+        <div className="feed-summary-metrics">
+          <div className="summary-metric">
+            <span className="summary-metric-val">{stats?.activeRequests ?? activeTasks.length}</span>
+            <span className="summary-metric-label">Active requests</span>
           </div>
-          <div className="stat-info">
-            <div className="stat-value">{stats?.totalRequests ?? activeTasks.length}</div>
-            <div className="stat-label">Total Requests Posted</div>
+          <div className="summary-divider" />
+          <div className="summary-metric">
+            <span className="summary-metric-val">{stats?.totalRequests ?? activeTasks.length}</span>
+            <span className="summary-metric-label">Total posted</span>
           </div>
-        </Card>
+          <div className="summary-divider" />
+          <div className="summary-metric">
+            <span className="summary-metric-val">{stats?.completedRequests ?? 0}</span>
+            <span className="summary-metric-label">Completed</span>
+          </div>
+        </div>
 
-        <Card className="stat-card">
-          <div className="stat-icon marigold">
-            <svg className="icn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-          </div>
-          <div className="stat-info">
-            <div className="stat-value">{stats?.activeRequests ?? activeTasks.length}</div>
-            <div className="stat-label">Active Tasks / Requests</div>
-          </div>
-        </Card>
-
-        <Card className="stat-card">
-          <div className="stat-icon coral">
-            <svg className="icn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          </div>
-          <div className="stat-info">
-            <div className="stat-value">{stats?.completedRequests ?? 0}</div>
-            <div className="stat-label">Completed Tasks</div>
-          </div>
-        </Card>
+        <Button
+          variant="accent"
+          size="sm"
+          onClick={() => onNavigate('submit-request')}
+        >
+          <AppIcon name="plus" size={14} />
+          <span>Post a Request</span>
+        </Button>
       </div>
 
-      {/* Category Discovery Shortcuts */}
-      <section>
-        <div className="section-header">
-          <h3>Popular Service Categories</h3>
-          <button
-            className="section-link"
-            onClick={() => onNavigate('providers')}
-          >
-            Explore all services &rarr;
-          </button>
-        </div>
-
-        <div className="categories-grid">
-          {CATEGORIES.map((cat) => (
-            <Card
-              key={cat.name}
-              className="category-chip"
-              onClick={() => {
-                if (onSelectCategory) onSelectCategory(cat.name);
-                onNavigate('providers');
-              }}
-            >
-              <div className="category-chip-icon">{cat.icon}</div>
-              <div className="category-chip-name">{cat.name}</div>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* Two Column Layout: Current Requests & Featured Providers */}
+      {/* Main Split: Active Requests & Trusted Providers */}
       <div className="feed-split-layout">
-        {/* Left: Your Active Requests */}
+        {/* Left: Active Requests */}
         <section>
           <div className="section-header">
             <h3>Your Active Requests</h3>
             <button
+              type="button"
               className="section-link"
               onClick={() => onNavigate('my-requests')}
             >
-              View My Requests &rarr;
+              <span>Manage all</span>
+              <AppIcon name="arrowRight" size={13} />
             </button>
           </div>
 
           {loading ? (
-            <Card className="empty-state-box">
-              <p>Loading your requests from server...</p>
-            </Card>
+            <div className="feed-empty-box">
+              <p style={{ margin: 0 }}>Loading your requests...</p>
+            </div>
           ) : error ? (
-            <Card className="empty-state-box">
-              <p style={{ color: 'var(--coral)' }}>{error}</p>
-            </Card>
+            <div className="feed-empty-box">
+              <p style={{ color: 'var(--coral)', margin: 0 }}>{error}</p>
+            </div>
           ) : activeTasks.length === 0 ? (
-            <Card className="empty-state-box">
-              <div style={{ fontSize: '32px', marginBottom: '8px' }}>📋</div>
-              <strong>No active requests right now</strong>
-              <p>You do not have any open or ongoing service requests.</p>
+            <div className="feed-empty-box">
+              <div className="feed-empty-icon">
+                <AppIcon name="requests" size={20} />
+              </div>
+              <h4>No active requests right now</h4>
+              <p>Post a task to connect with verified local service providers.</p>
               <Button
                 variant="primary"
                 size="sm"
                 onClick={() => onNavigate('submit-request')}
               >
-                Create a Request
+                Post your first request
               </Button>
-            </Card>
+            </div>
           ) : (
-            activeTasks.slice(0, 3).map((task) => (
-              <Card
-                key={task._id || task.id}
-                className="mini-request-card"
-                onClick={() => onNavigate('my-requests')}
-                style={{ cursor: 'pointer' }}
-              >
-                <div>
-                  <div className="mini-req-title">{task.title}</div>
-                  <div className="mini-req-meta">
-                    <span>🏷️ {task.category}</span>
-                    <span>💰 {formatINR(task.budget)}</span>
-                    {task.assignedTo ? (
-                      <span style={{ color: 'var(--teal)', fontWeight: 600 }}>
-                        ✓ Provider: {task.assignedTo.name}
-                      </span>
-                    ) : task.applicants?.length > 0 ? (
-                      <span style={{ color: '#8A5A0A', fontWeight: 600 }}>
-                        ⏳ Provider response pending
-                      </span>
-                    ) : null}
+            <div className="feed-list-surface">
+              {activeTasks.slice(0, 4).map((task) => {
+                const taskId = task._id || task.id;
+                const pendingCount = (task.applicants || []).filter((a) => a.status === 'pending').length;
+
+                return (
+                  <div
+                    key={taskId}
+                    className="feed-request-row"
+                    onClick={() => onNavigate('task-details', taskId)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onNavigate('task-details', taskId);
+                      }
+                    }}
+                  >
+                    <div className="feed-req-main">
+                      <h4 className="feed-req-title">{task.title}</h4>
+                      <div className="feed-req-meta">
+                        <span className="feed-req-meta-item">
+                          <CategoryIcon category={task.category} size={13} />
+                          <span>{task.category}</span>
+                        </span>
+                        <span className="feed-req-meta-item" style={{ fontWeight: 600, color: 'var(--ink)' }}>
+                          {formatINR(task.budget)}
+                        </span>
+                        {task.location && (
+                          <span className="feed-req-meta-item">
+                            <AppIcon name="location" size={12} />
+                            <span>{task.location}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {task.assignedTo ? (
+                        <div className="feed-req-status-note assigned">
+                          <AppIcon name="verified" size={13} />
+                          <span>Assigned to {task.assignedTo.name}</span>
+                        </div>
+                      ) : pendingCount > 0 ? (
+                        <div className="feed-req-status-note pending">
+                          <AppIcon name="clock" size={13} />
+                          <span>
+                            {pendingCount} pending response{pendingCount === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <Badge status={task.status} />
                   </div>
-                </div>
-                <Badge status={task.status} />
-              </Card>
-            ))
+                );
+              })}
+            </div>
           )}
         </section>
 
-        {/* Right: Available Service Providers */}
+        {/* Right: Local Providers */}
         <section>
           <div className="section-header">
-            <h3>Available Service Providers</h3>
+            <h3>People Ready to Help</h3>
             <button
+              type="button"
               className="section-link"
               onClick={() => onNavigate('providers')}
             >
-              Browse Directory &rarr;
+              <span>Browse directory</span>
+              <AppIcon name="arrowRight" size={13} />
             </button>
           </div>
 
           {loading ? (
-            <Card className="empty-state-box">
-              <p>Loading providers...</p>
-            </Card>
+            <div className="feed-empty-box">
+              <p style={{ margin: 0 }}>Loading providers...</p>
+            </div>
           ) : providers.length === 0 ? (
-            <Card className="empty-state-box">
-              <p>No verified providers currently listed.</p>
-            </Card>
+            <div className="feed-empty-box">
+              <p style={{ margin: 0 }}>No verified providers listed yet.</p>
+            </div>
           ) : (
-            providers.map((p) => {
-              const pId = p.id || p._id;
-              const pInitials = p.name
-                ? p.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .toUpperCase()
-                    .slice(0, 2)
-                : 'SP';
+            <div className="feed-list-surface">
+              {providers.map((p) => {
+                const pId = p.id || p._id;
+                const pInitials = p.name
+                  ? p.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .toUpperCase()
+                      .slice(0, 2)
+                  : 'SP';
+                const primarySkills = (p.skills || []).slice(0, 2).join(', ');
 
-              return (
-                <Card
-                  key={pId}
-                  className="mini-provider-card"
-                  onClick={() => onViewProviderProfile(pId)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <Avatar initials={pInitials} src={p.avatarUrl} size={42} />
-                  <div className="mini-prov-info">
-                    <div className="mini-prov-name">{p.name}</div>
-                    <div className="mini-prov-role">Verified Service Provider</div>
-                    <div className="mini-prov-stats">
-                      {p.stats?.completedTasks || 0} completed tasks
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onViewProviderProfile(pId);
+                return (
+                  <div
+                    key={pId}
+                    className="feed-provider-row"
+                    onClick={() => onViewProviderProfile(pId)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onViewProviderProfile(pId);
+                      }
                     }}
                   >
-                    Profile &rarr;
-                  </Button>
-                </Card>
-              );
-            })
+                    <Avatar initials={pInitials} src={p.avatarUrl} size={44} />
+                    <div className="feed-prov-info">
+                      <div className="feed-prov-name-row">
+                        <span className="feed-prov-name">{p.name}</span>
+                        <AppIcon name="verified" size={14} className="feed-prov-verified" title="Verified Provider" />
+                      </div>
+                      <div className="feed-prov-meta">
+                        {primarySkills ? <span>{primarySkills}</span> : <span>Service Specialist</span>}
+                        <span>•</span>
+                        <span>{p.stats?.completedTasks || 0} completed</span>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewProviderProfile(pId);
+                      }}
+                    >
+                      View
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
       </div>

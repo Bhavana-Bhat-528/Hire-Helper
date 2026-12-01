@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import './ProviderProfile.css';
+import AppIcon from '../components/common/AppIcon.jsx';
 import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
@@ -441,9 +442,18 @@ export default function ProviderProfile({
                 {selectedTask && (
                   <div className="task-summary-preview">
                     <strong>{selectedTask.title}</strong>
-                    <div>🏷️ Category: {selectedTask.category}</div>
-                    <div>💰 Budget: {formatINR(selectedTask.budget)}</div>
-                    <div>📍 Location: {selectedTask.location || 'Local / Not specified'}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <AppIcon name="tag" size={13} />
+                      <span>Category: {selectedTask.category}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <AppIcon name="rupee" size={13} />
+                      <span>Budget: {formatINR(selectedTask.budget)}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <AppIcon name="location" size={13} />
+                      <span>Location: {selectedTask.location || 'Local / Not specified'}</span>
+                    </div>
                     <div style={{ color: 'var(--ink-soft)', marginTop: '4px' }}>
                       {selectedTask.description.slice(0, 100)}
                       {selectedTask.description.length > 100 ? '...' : ''}

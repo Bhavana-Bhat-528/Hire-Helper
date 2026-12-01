@@ -11,7 +11,7 @@
 }
 
 .not-found-code {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 96px;
   font-weight: 900;
   color: var(--teal-soft);
@@ -21,7 +21,7 @@
 }
 
 .not-found-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-primary);
   font-size: 32px;
   font-weight: 700;
   color: var(--ink);
@@ -47,7 +47,7 @@
   padding: 12px 24px;
   font-size: 15px;
   font-weight: 600;
-  font-family: 'Work Sans', sans-serif;
+  font-family: var(--font-primary);
   cursor: pointer;
   margin-top: 16px;
   transition: background 0.15s ease, transform 0.1s ease;

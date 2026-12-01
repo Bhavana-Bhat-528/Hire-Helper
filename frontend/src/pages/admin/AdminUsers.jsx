@@ -120,7 +120,7 @@ export default function AdminUsers() {
           {users.length === 0 ? (
             <EmptyState text="No users match these filters." />
           ) : (
-            <div className="ad-table-wrap">
+            <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Users management table">
               <table className="ad-table">
                 <thead>
                   <tr>

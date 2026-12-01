@@ -7,7 +7,9 @@
 }
 
 .settings-card {
-  padding: 32px;
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
 }
 
 .settings-section-title {
@@ -108,8 +110,8 @@
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-weight: 600;
+  font-family: var(--font-primary);
+  font-weight: var(--font-weight-semibold);
   color: var(--teal-dark);
   background: var(--teal-soft);
   padding: 2px 8px;
@@ -182,4 +184,32 @@
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .settings-card {
+    padding: 20px 16px;
+  }
+
+  .profile-avatar-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .avatar-actions-header {
+    flex-wrap: wrap;
+  }
+
+  .toggle-setting-row {
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .settings-footer {
+    flex-direction: column;
+  }
+
+  .settings-footer button {
+    width: 100%;
+  }
 }

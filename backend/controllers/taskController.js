@@ -17,6 +17,148 @@ const ALLOWED_CATEGORIES = [
   'Other',
 ];
 
+/**
+ * Determines task editability and returns the reason/code if restricted.
+ * Pure logic function that inspects the task and its related request interactions.
+ */
+export const computeTaskEditability = (task, requests = null) => {
+  if (!task) {
+    return {
+      canEdit: false,
+      code: 'TASK_NOT_FOUND',
+      reason: 'Task not found.',
+    };
+  }
+
+  // 1. Status checks
+  if (task.status === 'Completed') {
+    return {
+      canEdit: false,
+      code: 'TASK_COMPLETED',
+      reason: 'Completed tasks cannot be edited.',
+    };
+  }
+
+  if (task.status === 'Closed') {
+    return {
+      canEdit: false,
+      code: 'TASK_CLOSED',
+      reason: 'Closed or cancelled tasks cannot be edited.',
+    };
+  }
+
+  // 2. Provider accepted / assigned check
+  if (
+    task.assignedTo ||
+    task.status === 'Assigned' ||
+    task.status === 'In Progress' ||
+    task.status === 'Awaiting Review'
+  ) {
+    return {
+      canEdit: false,
+      code: 'TASK_ASSIGNED',
+      reason: 'This task has already been assigned. Its agreed details can no longer be modified.',
+    };
+  }
+
+  if (task.status !== 'Open') {
+    return {
+      canEdit: false,
+      code: 'TASK_NOT_OPEN',
+      reason: `Tasks with status "${task.status}" cannot be edited.`,
+    };
+  }
+
+  // 3. Inspect related requests/applications
+  const interactionList = requests !== null ? requests : (task.applicants || []);
+
+  const hasAccepted = interactionList.some((r) => r.status === 'accepted');
+  if (hasAccepted) {
+    return {
+      canEdit: false,
+      code: 'TASK_ASSIGNED',
+      reason: 'This task has already been assigned. Its agreed details can no longer be modified.',
+    };
+  }
+
+  const pendingInteractions = interactionList.filter((r) => r.status === 'pending');
+  if (pendingInteractions.length > 0) {
+    const hasPendingWorkerApp = pendingInteractions.some(
+      (r) => r.requestType === 'worker_application' || !r.requestType
+    );
+    const hasPendingDirectInv = pendingInteractions.some(
+      (r) => r.requestType === 'direct_invitation'
+    );
+
+    if (hasPendingWorkerApp && hasPendingDirectInv) {
+      return {
+        canEdit: false,
+        code: 'PENDING_INTERACTIONS',
+        reason: 'Editing is unavailable because there are pending service provider applications and requests. Please resolve pending interactions first.',
+      };
+    }
+
+    if (hasPendingWorkerApp) {
+      return {
+        canEdit: false,
+        code: 'PENDING_WORKER_APPLICATION',
+        reason: 'Editing is unavailable because a service provider has applied for this task. Please resolve the pending application first.',
+      };
+    }
+
+    if (hasPendingDirectInv) {
+      return {
+        canEdit: false,
+        code: 'PENDING_DIRECT_INVITATION',
+        reason: "Editing is unavailable while you are waiting for a service provider's response.",
+      };
+    }
+  }
+
+  // Passed deadline alone does not lock editing when there are no pending interactions!
+  return {
+    canEdit: true,
+    code: null,
+    reason: null,
+  };
+};
+
+/**
+ * Async helper to fetch requests and evaluate task editability.
+ */
+export const getTaskEditability = async (taskIdOrTask, userId = null) => {
+  let task = taskIdOrTask;
+  if (!task || !task._id) {
+    task = await Task.findById(taskIdOrTask);
+  }
+  if (!task) {
+    return {
+      canEdit: false,
+      code: 'TASK_NOT_FOUND',
+      reason: 'Task not found.',
+    };
+  }
+
+  const taskOwnerId = task.postedBy?._id
+    ? task.postedBy._id.toString()
+    : (task.postedBy ? task.postedBy.toString() : null);
+
+  const targetUserId = userId?._id
+    ? userId._id.toString()
+    : (userId ? userId.toString() : null);
+
+  if (targetUserId && taskOwnerId && taskOwnerId !== targetUserId) {
+    return {
+      canEdit: false,
+      code: 'UNAUTHORIZED',
+      reason: 'You are not authorized to edit this task.',
+    };
+  }
+
+  const requests = await Request.find({ task: task._id });
+  return computeTaskEditability(task, requests);
+};
+
 // Create a new task (Service Request submitted by user)
 export const createTask = async (req, res) => {
   try {
@@ -291,10 +433,19 @@ export const getMyTasks = async (req, res) => {
         },
       });
 
+    const enrichedTasks = tasks.map((t) => {
+      const obj = t.toJSON();
+      const editability = computeTaskEditability(t, t.applicants || []);
+      obj.isEditable = editability.canEdit;
+      obj.editRestrictionReason = editability.reason;
+      obj.editRestrictionCode = editability.code;
+      return obj;
+    });
+
     res.json({
       success: true,
-      count: tasks.length,
-      tasks,
+      count: enrichedTasks.length,
+      tasks: enrichedTasks,
     });
   } catch (error) {
     console.error('Error fetching user tasks:', error);
@@ -324,6 +475,11 @@ export const getTaskById = async (req, res) => {
     }
 
     const taskObj = task.toJSON();
+    const editability = await getTaskEditability(task, req.user._id);
+    taskObj.isEditable = editability.canEdit;
+    taskObj.editRestrictionReason = editability.reason;
+    taskObj.editRestrictionCode = editability.code;
+
     if (task.status === 'Completed') {
       taskObj.review = await Review.findOne({ task: task._id })
         .populate('requester', 'name avatarUrl')
@@ -333,6 +489,137 @@ export const getTaskById = async (req, res) => {
   } catch (error) {
     console.error('Error fetching task details:', error);
     res.status(500).json({ message: 'Server error while fetching task' });
+  }
+};
+
+// Update an eligible task (user modifies deadline, location, time, budget)
+export const updateTask = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'A valid task ID is required.' });
+    }
+
+    const task = await Task.findOne({ _id: req.params.id, postedBy: req.user._id });
+    if (!task) {
+      return res.status(404).json({ message: 'Task not found or unauthorized.' });
+    }
+
+    // 1. Mandatory backend validation of editability rules
+    const editability = await getTaskEditability(task, req.user._id);
+    if (!editability.canEdit) {
+      return res.status(409).json({
+        success: false,
+        message: editability.reason,
+        code: editability.code,
+      });
+    }
+
+    // 2. Concurrency safeguard: ensure task is still Open and no pending/accepted requests exist
+    const activeRequestsCount = await Request.countDocuments({
+      task: task._id,
+      status: { $in: ['pending', 'accepted'] },
+    });
+    if (activeRequestsCount > 0 || task.status !== 'Open' || task.assignedTo) {
+      return res.status(409).json({
+        success: false,
+        message: 'Task state changed concurrently and cannot be edited at this time.',
+        code: 'CONCURRENT_LOCK_CONFLICT',
+      });
+    }
+
+    const {
+      title,
+      description,
+      category,
+      budget,
+      deadline,
+      location,
+      serviceTime,
+    } = req.body;
+
+    // Validate fields if provided
+    if (budget !== undefined && budget !== null && budget !== '') {
+      if (!Number.isFinite(Number(budget)) || Number(budget) < 0) {
+        return res.status(400).json({ message: 'Budget must be a non-negative number.' });
+      }
+      task.budget = Number(budget);
+    }
+
+    if (deadline !== undefined && deadline !== null && deadline !== '') {
+      const deadlineDate = new Date(deadline);
+      if (isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
+        return res.status(400).json({ message: 'Deadline must be a valid future date and time.' });
+      }
+      task.deadline = deadlineDate;
+    }
+
+    if (location !== undefined) {
+      if (typeof location !== 'string') {
+        return res.status(400).json({ message: 'Location must be text.' });
+      }
+      task.location = location.trim();
+    }
+
+    if (serviceTime !== undefined) {
+      if (typeof serviceTime !== 'string') {
+        return res.status(400).json({ message: 'Service time must be text.' });
+      }
+      task.serviceTime = serviceTime.trim();
+    }
+
+    if (title !== undefined) {
+      if (typeof title !== 'string' || !title.trim()) {
+        return res.status(400).json({ message: 'Task title cannot be empty.' });
+      }
+      if (title.trim().length > 120) {
+        return res.status(400).json({ message: 'Task title must be 120 characters or fewer.' });
+      }
+      task.title = title.trim();
+    }
+
+    if (description !== undefined) {
+      if (typeof description !== 'string' || !description.trim()) {
+        return res.status(400).json({ message: 'Task description cannot be empty.' });
+      }
+      task.description = description.trim();
+    }
+
+    if (category !== undefined) {
+      if (!ALLOWED_CATEGORIES.includes(category)) {
+        return res.status(400).json({
+          message: `Category must be one of: ${ALLOWED_CATEGORIES.join(', ')}`,
+        });
+      }
+      task.category = category;
+    }
+
+    await task.save();
+
+    const updatedTask = await Task.findById(task._id)
+      .populate('postedBy', 'name email phone avatarUrl')
+      .populate('assignedTo', 'name email phone avatarUrl')
+      .populate({
+        path: 'applicants',
+        populate: {
+          path: 'applicant',
+          select: 'name email phone avatarUrl role',
+        },
+      });
+
+    const taskObj = updatedTask.toJSON();
+    const freshEditability = await getTaskEditability(updatedTask, req.user._id);
+    taskObj.isEditable = freshEditability.canEdit;
+    taskObj.editRestrictionReason = freshEditability.reason;
+    taskObj.editRestrictionCode = freshEditability.code;
+
+    res.json({
+      success: true,
+      message: 'Task updated successfully.',
+      task: taskObj,
+    });
+  } catch (error) {
+    console.error('Error updating task:', error);
+    res.status(500).json({ message: error.message || 'Server error while updating task' });
   }
 };
 
@@ -430,6 +717,7 @@ export const reopenTask = async (req, res) => {
 
     task.status = 'Open';
     task.assignedTo = null;
+    task.agreedTerms = null;
 
     if (req.body?.deadline) {
       const parsedDeadline = new Date(req.body.deadline);
@@ -500,14 +788,38 @@ export const acceptTaskApplication = async (req, res) => {
       return res.status(400).json({ message: 'This application is already accepted.' });
     }
 
-    // 1. Mark this application as accepted
+    // 1. Mark this application as accepted & create immutable agreed terms snapshot
+    const agreedCost =
+      application.proposedPrice !== undefined && application.proposedPrice !== null
+        ? application.proposedPrice
+        : task.budget;
+
+    const serviceTimeStr =
+      task.serviceTime ||
+      (task.deadline
+        ? new Date(task.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '');
+
+    const termsSnapshot = {
+      title: task.title,
+      description: task.description,
+      category: task.category,
+      agreedCost: Number(agreedCost),
+      location: task.location || '',
+      serviceDate: task.deadline,
+      serviceTime: serviceTimeStr,
+      snapshotAt: new Date(),
+    };
+
     application.status = 'accepted';
     application.respondedAt = new Date();
+    application.agreedTerms = termsSnapshot;
     await application.save();
 
-    // 2. Assign the provider to the task and initialize two-stage verification
+    // 2. Assign the provider to the task, lock agreed snapshot, and initialize two-stage verification
     task.assignedTo = application.applicant;
     task.status = 'Assigned';
+    task.agreedTerms = termsSnapshot;
     task.verification = {
       ...(task.verification || {}),
       stage: 'NOT_STARTED',
