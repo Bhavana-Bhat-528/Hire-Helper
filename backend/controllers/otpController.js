@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import { canResend, checkOtp, issueOtp } from '../utils/otp.js';
+import { canResend, checkOtp, issueOtp, ACCOUNT_OTP_RESEND_COOLDOWN_MS } from '../utils/otp.js';
 
 const isText = (v) => typeof v === 'string' && v.trim().length > 0;
 const findByEmail = (email) => User.findOne({
@@ -57,7 +57,7 @@ export const resendVerification = async (req, res) => {
                 message: 'Email is required.'
             });
         const user = await findByEmail(email);
-        if (user && !user.isVerified && canResend(user)) {
+        if (user && !user.isVerified && canResend(user, ACCOUNT_OTP_RESEND_COOLDOWN_MS)) {
             await issueOtp(user, 'verify');
         }
         return res.json({
@@ -79,7 +79,7 @@ export const forgotPassword = async (req, res) => {
             message: 'Email is required.'
         });
         const user = await findByEmail(email);
-        if (user && canResend(user)) {
+        if (user && canResend(user, ACCOUNT_OTP_RESEND_COOLDOWN_MS)) {
             await issueOtp(user, 'reset');
         }
         return res.json({
