@@ -30,7 +30,7 @@ const NAV_ITEMS = [
     label: 'My Schedule',
     to: '/worker/schedule',
     icon: <AppIcon name="schedule" variant="nav" />,
-    ready: false,
+    ready: true,
   },
   {
     label: 'My Profile',
@@ -116,7 +116,9 @@ export default function WorkerLayout() {
   useEffect(() => {
     const handleSync = () => loadNotifs();
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') loadNotifs();
+      if (document.visibilityState === 'visible') {
+        loadNotifs();
+      }
     };
 
     window.addEventListener('hire-helper:sync', handleSync);
@@ -154,11 +156,11 @@ export default function WorkerLayout() {
       aria-label={item.ready ? item.label : `${item.label} (coming soon)`}
       {...(!item.ready
         ? {
-            onClick: (e) => {
-              e.preventDefault();
-              closeSidebar();
-            },
-          }
+          onClick: (e) => {
+            e.preventDefault();
+            closeSidebar();
+          },
+        }
         : { onClick: closeSidebar })}
     >
       {item.icon}
