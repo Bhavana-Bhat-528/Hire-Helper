@@ -1,0 +1,19 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="320" rx="16" fill="#123F3A" />
+  <circle cx="1070" cy="70" r="140" fill="#184E48" opacity="0.65" />
+  <circle cx="1120" cy="260" r="110" fill="#D88B4A" opacity="0.14" />
+  <rect x="64" y="64" width="60" height="60" rx="14" fill="#D88B4A" />
+  <text x="94" y="106" text-anchor="middle" fill="#0D312D" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="34" font-weight="700">H</text>
+  <text x="142" y="92" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.5">Hire-Helper</text>
+  <text x="142" y="116" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500" letter-spacing="1.5">RIGHT RESOURCE FIT</text>
+  <text x="64" y="182" fill="#F5F0E7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.8">Everyday Services, Connected Clearly.</text>
+  <text x="64" y="218" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">A full-stack MERN marketplace connecting Service Requesters, Skilled Providers, and Platform Admins.</text>
+  <rect x="64" y="248" width="142" height="30" rx="6" fill="#1A524B" stroke="#2D6A62" />
+  <text x="135" y="268" text-anchor="middle" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">React 19 + Vite</text>
+  <rect x="218" y="248" width="150" height="30" rx="6" fill="#1A524B" stroke="#2D6A62" />
+  <text x="293" y="268" text-anchor="middle" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Node.js + Express 5</text>
+  <rect x="380" y="248" width="166" height="30" rx="6" fill="#1A524B" stroke="#2D6A62" />
+  <text x="463" y="268" text-anchor="middle" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">MongoDB + Mongoose</text>
+  <rect x="558" y="248" width="136" height="30" rx="6" fill="#1A524B" stroke="#2D6A62" />
+  <text x="626" y="268" text-anchor="middle" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Socket.IO + JWT</text>
+</svg>
