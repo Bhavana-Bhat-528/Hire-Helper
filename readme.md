@@ -27,7 +27,6 @@ Everyday tasks such as plumbing, electrical repairs, cleaning, tutoring, deliver
 - [API Overview](#api-overview)
 - [Database Overview](#database-overview)
 - [Feature Gallery](#feature-gallery)
-- [Future Enhancements](#future-enhancements)
 - [Contributors](#contributors)
 - [License](#license)
 
@@ -64,8 +63,6 @@ Everyday tasks such as plumbing, electrical repairs, cleaning, tutoring, deliver
 ---
 
 ## Application Screenshots
-
-> **Note:** Replace the placeholder paths below with your captured screenshots inside `docs/readme-assets/`.
 
 ### Landing Page & Authentication
 ![Landing Page](docs/readme-assets/landing-page.png)
@@ -369,15 +366,6 @@ erDiagram
 | **Notifications** | ![Notifications](docs/readme-assets/notifications.png) |
 | **Provider Dashboard** | ![Provider Dashboard](docs/readme-assets/provider-dashboard.png) |
 | **Admin Dashboard** | ![Admin Dashboard](docs/readme-assets/admin-dashboard.png) |
-
----
-
-## Future Enhancements
-
-- In-app real-time chat between Service Requesters and assigned Service Providers.
-- Online payment gateway integration and escrow/invoice history.
-- Map-based provider discovery and distance filtering.
-- Automated push notifications for mobile browsers.
 
 ---
 
