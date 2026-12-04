@@ -4,10 +4,9 @@
   <circle cx="1120" cy="260" r="110" fill="#D88B4A" opacity="0.14" />
   <rect x="64" y="64" width="60" height="60" rx="14" fill="#D88B4A" />
   <text x="94" y="106" text-anchor="middle" fill="#0D312D" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="34" font-weight="700">H</text>
-  <text x="142" y="92" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.5">Hire-Helper</text>
-  <text x="142" y="116" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500" letter-spacing="1.5">RIGHT RESOURCE FIT</text>
-  <text x="64" y="182" fill="#F5F0E7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.8">Everyday Services, Connected Clearly.</text>
-  <text x="64" y="218" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">A full-stack MERN marketplace connecting Service Requesters, Skilled Providers, and Platform Admins.</text>
+  <text x="142" y="104" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="-0.6">Hire-Helper</text>
+  <text x="64" y="180" fill="#F5F0E7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.8">Everyday Services, Connected Clearly.</text>
+  <text x="64" y="216" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">A full-stack MERN marketplace connecting Users, Service Providers, and Platform Admins.</text>
   <rect x="64" y="248" width="142" height="30" rx="6" fill="#1A524B" stroke="#2D6A62" />
   <text x="135" y="268" text-anchor="middle" fill="#D9E5DE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">React 19 + Vite</text>
   <rect x="218" y="248" width="150" height="30" rx="6" fill="#1A524B" stroke="#2D6A62" />
