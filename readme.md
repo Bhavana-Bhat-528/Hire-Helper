@@ -158,8 +158,6 @@ Platform Admins operate independently on `/admin/*` routes to verify Service Pro
 
 ![Service Provider Dashboard](docs/readme-assets/provider-dashboard.png)
 
-> *Additional Service Provider workflow screenshots (Explore Jobs, Incoming Requests, Schedule & Availability, and Profile & Portfolio) can be added to `docs/readme-assets/` when captured.*
-
 ### Admin Portal
 
 **Admin Dashboard**
