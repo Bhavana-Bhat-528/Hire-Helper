@@ -1,6 +1,7 @@
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Task from '../models/Task.js';
-import Review from '../models/Review.js';
+import { getWorkersRatingSummaries, getWorkerReviewsPaginated, emptyRatingSummary } from '../utils/reviewStats.js';
 
 const CATEGORIES = ['Plumbing', 'Electrical', 'Cleaning', 'Tutoring', 'Delivery', 'Design', 'Other'];
 
@@ -31,7 +32,7 @@ function providerFields({ includePortfolio = false } = {}) {
 }
 
 async function providerStats(providerIds) {
-  const [groupedTasks, groupedReviews] = await Promise.all([
+  const [groupedTasks, reviewMap] = await Promise.all([
     Task.aggregate([
       {
         $match: {
@@ -51,29 +52,20 @@ async function providerStats(providerIds) {
         },
       },
     ]),
-    Review.aggregate([
-      { $match: { worker: { $in: providerIds } } },
-      {
-        $group: {
-          _id: '$worker',
-          reviewCount: { $sum: 1 },
-          averageRating: { $avg: '$rating' },
-        },
-      },
-    ]),
+    getWorkersRatingSummaries(providerIds),
   ]);
   const taskMap = new Map(groupedTasks.map((entry) => [String(entry._id), entry]));
-  const reviewMap = new Map(groupedReviews.map((entry) => [String(entry._id), entry]));
   const merged = new Map();
   for (const id of providerIds) {
     const key = String(id);
     const t = taskMap.get(key) || {};
-    const r = reviewMap.get(key) || {};
+    const r = reviewMap.get(key) || emptyRatingSummary();
     merged.set(key, {
       completedTasks: t.completedTasks || 0,
       activeTasks: t.activeTasks || 0,
-      reviewCount: r.reviewCount || 0,
-      averageRating: r.averageRating ? Number(r.averageRating.toFixed(1)) : null,
+      reviewCount: r.reviewCount,
+      averageRating: r.averageRating,
+      distribution: r.distribution,
     });
   }
   return merged;
@@ -129,14 +121,19 @@ export const getProviders = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
     const stats = await providerStats(providers.map((provider) => provider._id));
-    const providersWithStats = providers.map((provider) => ({
-      ...provider,
-      id: provider._id,
-      stats: {
-        completedTasks: stats.get(String(provider._id))?.completedTasks || 0,
-        activeTasks: stats.get(String(provider._id))?.activeTasks || 0,
-      },
-    }));
+    const providersWithStats = providers.map((provider) => {
+      const s = stats.get(String(provider._id));
+      return {
+        ...provider,
+        id: provider._id,
+        stats: {
+          completedTasks: s?.completedTasks || 0,
+          activeTasks: s?.activeTasks || 0,
+          reviewCount: s?.reviewCount || 0,
+          averageRating: s?.averageRating ?? null,
+        },
+      };
+    });
 
     return res.json({
       success: true,
@@ -151,6 +148,9 @@ export const getProviders = async (req, res) => {
 
 export const getProviderById = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'A valid provider ID is required.' });
+    }
     const provider = await User.findOne({ _id: req.params.id, role: 'jobseeker' })
       .select(providerFields({ includePortfolio: true }))
       .lean();
@@ -175,11 +175,49 @@ export const getProviderById = async (req, res) => {
         stats: {
           completedTasks: providerStat?.completedTasks || 0,
           activeTasks: providerStat?.activeTasks || 0,
+          reviewCount: providerStat?.reviewCount || 0,
+          averageRating: providerStat?.averageRating ?? null,
+          distribution: providerStat?.distribution || emptyRatingSummary().distribution,
         },
       },
     });
   } catch (error) {
     console.error('Error fetching provider profile:', error);
     return res.status(500).json({ message: 'Server error while fetching provider profile.' });
+  }
+};
+
+export const getProviderReviews = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'A valid provider ID is required.' });
+    }
+
+    const provider = await User.findOne({ _id: req.params.id, role: 'jobseeker' })
+      .select('workerProfile.isAvailable workerSettings.privacy.profileVisibility')
+      .lean();
+
+    if (!provider) {
+      return res.status(404).json({ message: 'Service provider not found.' });
+    }
+
+    const profileVisibility = provider.workerSettings?.privacy?.profileVisibility;
+    const isAvailable = provider.workerProfile?.isAvailable !== false;
+    if (profileVisibility === 'private' || !isAvailable) {
+      return res.status(404).json({ message: 'Service provider not found.' });
+    }
+
+    const data = await getWorkerReviewsPaginated(provider._id, {
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+
+    return res.json({
+      success: true,
+      ...data,
+    });
+  } catch (error) {
+    console.error('Error fetching provider reviews:', error);
+    return res.status(500).json({ message: 'Server error while fetching provider reviews.' });
   }
 };

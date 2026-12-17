@@ -64,6 +64,27 @@
   font-weight: 650;
 }
 
+.provider-hero-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.provider-hero-rating-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--forest, #123F3A);
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-hero-rating-count,
+.provider-hero-no-reviews {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
 .provider-public-availability {
   display: inline-flex;
   width: fit-content;

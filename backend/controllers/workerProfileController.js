@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Task from '../models/Task.js';
+import { getWorkerReviewsPaginated } from '../utils/reviewStats.js';
 
 const ALLOWED_SKILLS = [
   'Plumbing',
@@ -617,5 +618,25 @@ export const updateWorkerSettings = async (req, res) => {
     }
     console.error('Error updating worker settings:', error);
     return res.status(500).json({ message: 'Server error while updating worker settings.' });
+  }
+};
+
+export const getMyWorkerReviews = async (req, res) => {
+  try {
+    const user = await requireWorker(req, res);
+    if (!user) return;
+
+    const data = await getWorkerReviewsPaginated(user._id, {
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+
+    return res.json({
+      success: true,
+      ...data,
+    });
+  } catch (error) {
+    console.error('Error fetching worker reviews:', error);
+    return res.status(500).json({ message: 'Server error while fetching your reviews.' });
   }
 };

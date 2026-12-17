@@ -213,6 +213,40 @@
 .provider-card-actions {
   margin-top: auto;
   display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.provider-rating-strip {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+}
+
+.provider-rating-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.provider-rating-inline strong {
+  font-weight: 700;
+  color: var(--forest);
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-rating-inline span {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.provider-no-reviews {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  font-weight: 500;
 }
 
 .providers-empty-box {
