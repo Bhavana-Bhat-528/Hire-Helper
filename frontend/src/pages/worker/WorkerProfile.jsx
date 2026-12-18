@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppIcon from '../../components/common/AppIcon.jsx';
 import Avatar from '../../components/common/Avatar/Avatar.jsx';
+import RatingReviewsSection from '../../components/reviews/RatingReviewsSection.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getFormDraft, saveFormDraft, clearFormDraft, isFormDirty } from '../../utils/formDrafts.js';
@@ -186,6 +187,19 @@ export default function WorkerProfile() {
   const [imagePreview, setImagePreview] = useState('');
   const [skillToAdd, setSkillToAdd] = useState('');
 
+  // Worker's own customer reviews (read-only)
+  const [reviewSummary, setReviewSummary] = useState({
+    averageRating: null,
+    reviewCount: 0,
+    distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+  });
+  const [reviews, setReviews] = useState([]);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [hasMoreReviews, setHasMoreReviews] = useState(false);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false);
+  const [reviewsError, setReviewsError] = useState('');
+
   const user = profileData?.user;
   const profile = useMemo(() => normalizedProfile(user), [user]);
   const stats = profileData?.stats || { completedJobs: 0, activeJobs: 0 };
@@ -216,9 +230,44 @@ export default function WorkerProfile() {
     }
   }, [syncUser]);
 
+  const loadMyReviews = useCallback(async (targetPage = 1, append = false) => {
+    try {
+      if (append) {
+        setReviewsLoadingMore(true);
+      } else {
+        setReviewsLoading(true);
+      }
+      setReviewsError('');
+      const data = await api.get(`/worker/reviews?page=${targetPage}&limit=5`);
+      if (data?.summary) {
+        setReviewSummary(data.summary);
+      }
+      const incoming = Array.isArray(data?.reviews) ? data.reviews : [];
+      setReviews((prev) => {
+        if (!append) return incoming;
+        const seen = new Set(prev.map((item) => item.id));
+        return [...prev, ...incoming.filter((item) => !seen.has(item.id))];
+      });
+      setReviewPage(targetPage);
+      setHasMoreReviews(Boolean(data?.pagination?.hasMore));
+    } catch (requestError) {
+      setReviewsError(requestError.message || 'Unable to load your customer reviews.');
+    } finally {
+      setReviewsLoading(false);
+      setReviewsLoadingMore(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadProfile();
-  }, [loadProfile]);
+    loadMyReviews(1, false);
+  }, [loadProfile, loadMyReviews]);
+
+  useEffect(() => {
+    const onSync = () => loadMyReviews(1, false);
+    window.addEventListener('hire-helper:sync', onSync);
+    return () => window.removeEventListener('hire-helper:sync', onSync);
+  }, [loadMyReviews]);
 
   // Persist draft to sessionStorage when editing
   useEffect(() => {
@@ -446,6 +495,19 @@ export default function WorkerProfile() {
         <div className="wp-stat-card"><span className="wp-stat-icon"><AppIcon name="check" size={15} /></span><strong>{stats.completedJobs || 0}</strong><span>Completed jobs</span></div>
         <div className="wp-stat-card"><span className="wp-stat-icon"><AppIcon name="arrowRight" size={15} /></span><strong>{stats.activeJobs || 0}</strong><span>Active jobs</span></div>
         <div className="wp-stat-card"><span className="wp-stat-icon"><AppIcon name="clock" size={15} /></span><strong>{profile.experienceYears || 0}</strong><span>Years of experience</span></div>
+        <div className="wp-stat-card">
+          <span className="wp-stat-icon" aria-hidden="true">★</span>
+          <strong>
+            {reviewSummary.reviewCount > 0 && reviewSummary.averageRating !== null
+              ? `${Number(reviewSummary.averageRating).toFixed(1)} / 5`
+              : 'No reviews yet'}
+          </strong>
+          <span>
+            {reviewSummary.reviewCount > 0
+              ? `Your Customer Rating (${reviewSummary.reviewCount} ${reviewSummary.reviewCount === 1 ? 'review' : 'reviews'})`
+              : 'Your Customer Rating'}
+          </span>
+        </div>
       </section>
 
       <section className="wp-card wp-completeness">
@@ -521,6 +583,22 @@ export default function WorkerProfile() {
           </div>
         )}
         <p className="wp-help-text">JPEG, PNG, or WEBP; maximum 5 MB per image. Removing an image removes its profile reference; stored files are not deleted.</p>
+      </section>
+
+      <section className="wp-card wp-section">
+        <RatingReviewsSection
+          id="worker-own-reviews"
+          title="Your Customer Rating & Reviews"
+          summary={reviewSummary}
+          reviews={reviews}
+          loading={reviewsLoading}
+          loadingMore={reviewsLoadingMore}
+          error={reviewsError}
+          onRetry={() => loadMyReviews(1, false)}
+          hasMore={hasMoreReviews}
+          onLoadMore={() => loadMyReviews(reviewPage + 1, true)}
+          onCollapse={() => loadMyReviews(1, false)}
+        />
       </section>
 
       {editing && (

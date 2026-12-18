@@ -22,6 +22,7 @@ import { uploadProfileImage } from "../middleware/profileImageUpload.js";
 import {
   addWorkerPortfolioImage,
   getMyWorkerProfile,
+  getMyWorkerReviews,
   getWorkerSettings,
   removeWorkerAvatar,
   removeWorkerPortfolioImage,
@@ -47,6 +48,7 @@ router.use(protect);
 // Authenticated worker profile
 router.get("/profile", getMyWorkerProfile);
 router.patch("/profile", updateMyWorkerProfile);
+router.get("/reviews", getMyWorkerReviews);
 router.get("/settings", getWorkerSettings);
 router.patch("/settings", updateWorkerSettings);
 router.post("/profile/avatar", uploadProfileImage, uploadWorkerAvatar);

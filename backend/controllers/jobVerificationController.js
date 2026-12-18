@@ -5,6 +5,7 @@ import Review from '../models/Review.js';
 import User from '../models/User.js';
 import { emitToUser } from '../socket.js';
 import { dispatchNotification } from '../services/notificationService.js';
+import { getWorkerRatingSummary } from '../utils/reviewStats.js';
 import {
   JOB_OTP_TTL_MS,
   JOB_OTP_MAX_ATTEMPTS,
@@ -676,11 +677,21 @@ export const submitReviewAndComplete = async (req, res) => {
 
     emitTaskUpdate(completedTask);
 
+    let ratingSummary = null;
+    if (createdReview && completedTask.assignedTo) {
+      ratingSummary = await getWorkerRatingSummary(completedTask.assignedTo);
+      emitToUser(completedTask.assignedTo.toString(), 'worker:rating-updated', {
+        workerId: completedTask.assignedTo.toString(),
+        summary: ratingSummary,
+      });
+    }
+
     return res.json({
       success: true,
       message: 'Job Successfully Completed!',
       task: { ...populatedTask, review: createdReview || null },
       review: createdReview || null,
+      ...(ratingSummary ? { ratingSummary } : {}),
     });
   } catch (error) {
     if (error.code === 11000) {

@@ -5,6 +5,7 @@ import AppIcon from '../components/common/AppIcon.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import FilterPill from '../components/common/FilterPill/FilterPill.jsx';
+import RatingStars from '../components/reviews/RatingStars.jsx';
 import api from '../utils/api.js';
 import { CategoryIcon } from '../utils/categoryIcons.jsx';
 
@@ -63,7 +64,10 @@ export default function ServiceProviders({
     fetchProviders();
   }, [fetchProviders]);
 
-  const handleProviderClick = (providerId) => {
+  const handleProviderClick = (providerId, scrollToReviews = false) => {
+    if (scrollToReviews) {
+      sessionStorage.setItem('hh_scroll_to_reviews', String(providerId));
+    }
     if (onViewProviderProfile) {
       onViewProviderProfile(providerId, queryTaskId || undefined);
     }
@@ -231,6 +235,20 @@ export default function ServiceProviders({
                   </div>
                 )}
 
+                <div className="provider-rating-strip">
+                  {p.stats?.reviewCount > 0 && p.stats?.averageRating !== null ? (
+                    <div className="provider-rating-inline">
+                      <RatingStars rating={p.stats.averageRating} size={14} />
+                      <strong>{Number(p.stats.averageRating).toFixed(1)}</strong>
+                      <span>
+                        ({p.stats.reviewCount} {p.stats.reviewCount === 1 ? 'review' : 'reviews'})
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="provider-no-reviews">New Professional – No reviews yet</span>
+                  )}
+                </div>
+
                 <div className="provider-stats-strip">
                   <div className="prov-stat-item">
                     <strong>{p.stats?.completedTasks || 0}</strong> completed
@@ -238,14 +256,19 @@ export default function ServiceProviders({
                   <div className="prov-stat-item">
                     <strong>{p.workerProfile?.experienceYears || 0} yrs</strong> experience
                   </div>
-                  {p.stats?.averageRating > 0 && (
-                    <div className="prov-stat-item">
-                      <strong>{Number(p.stats.averageRating).toFixed(1)}</strong> rating
-                    </div>
-                  )}
                 </div>
 
                 <div className="provider-card-actions">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleProviderClick(pId, true);
+                    }}
+                  >
+                    <span>View Reviews</span>
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import './ProviderProfile.css';
 import AppIcon from '../components/common/AppIcon.jsx';
@@ -6,6 +6,8 @@ import Card from '../components/common/Card/Card.jsx';
 import Button from '../components/common/Button/Button.jsx';
 import Avatar from '../components/common/Avatar/Avatar.jsx';
 import Input from '../components/common/Input/Input.jsx';
+import RatingStars from '../components/reviews/RatingStars.jsx';
+import RatingReviewsSection from '../components/reviews/RatingReviewsSection.jsx';
 import api from '../utils/api.js';
 import { formatINR } from '../utils/currency.js';
 
@@ -21,6 +23,19 @@ export default function ProviderProfile({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Reviews state
+  const [reviewSummary, setReviewSummary] = useState({
+    averageRating: null,
+    reviewCount: 0,
+    distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+  });
+  const [reviews, setReviews] = useState([]);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [hasMoreReviews, setHasMoreReviews] = useState(false);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false);
+  const [reviewsError, setReviewsError] = useState('');
+
   // Request modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [openTasks, setOpenTasks] = useState([]);
@@ -28,6 +43,35 @@ export default function ProviderProfile({
   const [requestMessage, setRequestMessage] = useState('');
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [modalError, setModalError] = useState(null);
+
+  const loadReviews = useCallback(async (targetPage = 1, append = false) => {
+    if (!providerId) return;
+    try {
+      if (append) {
+        setReviewsLoadingMore(true);
+      } else {
+        setReviewsLoading(true);
+      }
+      setReviewsError('');
+      const data = await api.get(`/providers/${providerId}/reviews?page=${targetPage}&limit=5`);
+      if (data?.summary) {
+        setReviewSummary(data.summary);
+      }
+      const incoming = Array.isArray(data?.reviews) ? data.reviews : [];
+      setReviews((prev) => {
+        if (!append) return incoming;
+        const seen = new Set(prev.map((item) => item.id));
+        return [...prev, ...incoming.filter((item) => !seen.has(item.id))];
+      });
+      setReviewPage(targetPage);
+      setHasMoreReviews(Boolean(data?.pagination?.hasMore));
+    } catch (err) {
+      setReviewsError(err.message || 'Unable to load customer reviews.');
+    } finally {
+      setReviewsLoading(false);
+      setReviewsLoadingMore(false);
+    }
+  }, [providerId]);
 
   useEffect(() => {
     async function loadData() {
@@ -41,6 +85,13 @@ export default function ProviderProfile({
 
         if (provRes.status === 'fulfilled' && provRes.value && provRes.value.provider) {
           setProvider(provRes.value.provider);
+          if (provRes.value.provider.stats) {
+            setReviewSummary((prev) => ({
+              averageRating: provRes.value.provider.stats.averageRating ?? prev.averageRating,
+              reviewCount: provRes.value.provider.stats.reviewCount ?? prev.reviewCount,
+              distribution: provRes.value.provider.stats.distribution || prev.distribution,
+            }));
+          }
         } else {
           setError(provRes.status === 'rejected' ? provRes.reason?.message : 'Provider not found');
         }
@@ -62,8 +113,27 @@ export default function ProviderProfile({
     }
     if (providerId) {
       loadData();
+      loadReviews(1, false);
     }
-  }, [providerId, queryTaskId]);
+  }, [providerId, queryTaskId, loadReviews]);
+
+  useEffect(() => {
+    if (loading || !provider) return;
+    if (sessionStorage.getItem('hh_scroll_to_reviews') === String(providerId)) {
+      sessionStorage.removeItem('hh_scroll_to_reviews');
+      requestAnimationFrame(() => {
+        document.getElementById('customer-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [loading, provider, providerId]);
+
+  useEffect(() => {
+    const onSync = () => {
+      if (providerId) loadReviews(1, false);
+    };
+    window.addEventListener('hire-helper:sync', onSync);
+    return () => window.removeEventListener('hire-helper:sync', onSync);
+  }, [providerId, loadReviews]);
 
   const handleOpenRequestModal = async () => {
     setModalError(null);
@@ -192,6 +262,21 @@ export default function ProviderProfile({
           <div className="profile-heading-area">
             <h2>{provider.name}</h2>
             <p className="provider-professional-title">{workerProfile.professionalTitle || 'Skilled Service Provider'}</p>
+            <div className="provider-hero-rating">
+              {reviewSummary.reviewCount > 0 && reviewSummary.averageRating !== null ? (
+                <>
+                  <span className="provider-hero-rating-val">
+                    {Number(reviewSummary.averageRating).toFixed(1)} / 5
+                  </span>
+                  <RatingStars rating={reviewSummary.averageRating} size={16} />
+                  <span className="provider-hero-rating-count">
+                    Based on {reviewSummary.reviewCount} customer {reviewSummary.reviewCount === 1 ? 'review' : 'reviews'}.
+                  </span>
+                </>
+              ) : (
+                <span className="provider-hero-no-reviews">New Professional – No reviews yet</span>
+              )}
+            </div>
             <div className="profile-role-badge">
               {provider.isVerified && (
                 <svg className="icn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -372,6 +457,23 @@ export default function ProviderProfile({
           </div>
         </Card>
       )}
+
+      {/* Customer Reviews & Ratings */}
+      <Card className="profile-section-card">
+        <RatingReviewsSection
+          id="customer-reviews"
+          title="Customer Reviews & Ratings"
+          summary={reviewSummary}
+          reviews={reviews}
+          loading={reviewsLoading}
+          loadingMore={reviewsLoadingMore}
+          error={reviewsError}
+          onRetry={() => loadReviews(1, false)}
+          hasMore={hasMoreReviews}
+          onLoadMore={() => loadReviews(reviewPage + 1, true)}
+          onCollapse={() => loadReviews(1, false)}
+        />
+      </Card>
 
       {/* Request Service Modal */}
       {isModalOpen && (
